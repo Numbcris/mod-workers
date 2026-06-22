@@ -114,7 +114,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         boolean isHire = tab == Tab.HIRE;
 
         upgradeButton.visible = isUpgrade;
-        upgradeButton.active = isUpgrade && this.menu.canUpgrade();
+        upgradeButton.active = isUpgrade && this.menu.hasRequiredMaterials();
 
         nameField.setVisible(isHire);
         nameField.setFocused(isHire);
@@ -140,7 +140,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         super.containerTick();
         if (statusTimer > 0) statusTimer--;
         if (currentTab == Tab.UPGRADE) {
-            upgradeButton.active = this.menu.canUpgrade();
+            upgradeButton.active = this.menu.hasRequiredMaterials();
         }
     }
 
@@ -249,10 +249,6 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
                 iconX += 20;
             }
 
-            // Hint below slots
-            graphics.drawString(this.font,
-                    Component.translatable("gui.modworkers.deposit_hint"),
-                    8, 80, 0x606060, false);
         } else {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.max_level"),

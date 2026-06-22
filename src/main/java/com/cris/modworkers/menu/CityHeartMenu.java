@@ -115,6 +115,22 @@ public class CityHeartMenu extends AbstractContainerMenu {
         return getHeartLevel() < CityHeartBlockEntity.MAX_LEVEL;
     }
 
+    public boolean hasRequiredMaterials() {
+        if (!canUpgrade()) return false;
+        var req = blockEntity.getRequiredMaterials();
+        for (ItemStack required : req.items()) {
+            int remaining = required.getCount();
+            for (int i = 0; i < CityHeartBlockEntity.DEPOSIT_SLOTS; i++) {
+                ItemStack slotStack = blockEntity.getDepositSlots().getStackInSlot(i);
+                if (ItemStack.isSameItemSameComponents(slotStack, required)) {
+                    remaining -= slotStack.getCount();
+                }
+            }
+            if (remaining > 0) return false;
+        }
+        return true;
+    }
+
     public int getHiringCostLevels() {
         return getHiredCount() + 1;
     }

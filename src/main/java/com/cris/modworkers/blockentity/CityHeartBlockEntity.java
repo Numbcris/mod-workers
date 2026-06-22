@@ -71,20 +71,20 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
     public MaterialRequirement getRequiredMaterials() {
         return switch (heartLevel + 1) {
             case 2 -> new MaterialRequirement(new ItemStack[]{
-                    new ItemStack(Items.COPPER_INGOT, 3),
-                    new ItemStack(Items.IRON_INGOT, 1)
+                    new ItemStack(Items.COPPER_BLOCK, 3),
+                    new ItemStack(Items.IRON_BLOCK, 1)
             });
             case 3 -> new MaterialRequirement(new ItemStack[]{
-                    new ItemStack(Items.IRON_INGOT, 4),
-                    new ItemStack(Items.GOLD_INGOT, 1)
+                    new ItemStack(Items.IRON_BLOCK, 4),
+                    new ItemStack(Items.GOLD_BLOCK, 1)
             });
             case 4 -> new MaterialRequirement(new ItemStack[]{
-                    new ItemStack(Items.GOLD_INGOT, 5),
-                    new ItemStack(Items.DIAMOND, 1)
+                    new ItemStack(Items.GOLD_BLOCK, 5),
+                    new ItemStack(Items.DIAMOND_BLOCK, 1)
             });
             case 5 -> new MaterialRequirement(new ItemStack[]{
-                    new ItemStack(Items.DIAMOND, 6),
-                    new ItemStack(Items.NETHERITE_INGOT, 1),
+                    new ItemStack(Items.DIAMOND_BLOCK, 6),
+                    new ItemStack(Items.NETHERITE_BLOCK, 1),
                     new ItemStack(Items.NETHER_STAR, 1)
             });
             default -> MaterialRequirement.EMPTY;
