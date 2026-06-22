@@ -1,0 +1,21 @@
+package com.cris.modworkers.init;
+
+import com.cris.modworkers.ModWorkers;
+import com.cris.modworkers.block.CityHeartBlock;
+
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public class ModBlocks {
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ModWorkers.MODID);
+
+    public static final DeferredBlock<Block> CITY_HEART = BLOCKS.register("city_heart",
+            () -> new CityHeartBlock(BlockBehaviour.Properties.of()
+                    .strength(5.0f, 1200.0f)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(state -> 7)));
+}

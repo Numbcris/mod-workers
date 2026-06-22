@@ -1,0 +1,127 @@
+package com.cris.modworkers.menu;
+
+import com.cris.modworkers.blockentity.CityHeartBlockEntity;
+import com.cris.modworkers.init.ModMenuTypes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+
+public class CityHeartMenu extends AbstractContainerMenu {
+    public static final int BTN_UPGRADE = 0;
+
+    private final CityHeartBlockEntity blockEntity;
+    private final ContainerLevelAccess access;
+    private final List<ToggleableSlot> depositSlotList = new ArrayList<>();
+
+    // Client constructor
+    public CityHeartMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
+        this(containerId, playerInventory, getBlockEntity(playerInventory, buf.readBlockPos()));
+    }
+
+    // Server constructor
+    public CityHeartMenu(int containerId, Inventory playerInventory, CityHeartBlockEntity blockEntity) {
+        super(ModMenuTypes.CITY_HEART.get(), containerId);
+        this.blockEntity = blockEntity;
+        this.access = ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos());
+
+        // Deposit slots (2 rows of 4, positioned for upgrade tab)
+        var handler = blockEntity.getDepositSlots();
+        for (int row = 0; row < 2; row++) {
+            for (int col = 0; col < 4; col++) {
+                ToggleableSlot slot = new ToggleableSlot(handler, row * 4 + col,
+                        62 + col * 18, 26 + row * 18);
+                depositSlotList.add(slot);
+                addSlot(slot);
+            }
+        }
+
+        // Player inventory (3 rows)
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(playerInventory, 9 + row * 9 + col,
+                        8 + col * 18, 84 + row * 18));
+            }
+        }
+
+        // Hotbar
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(playerInventory, col,
+                    8 + col * 18, 142));
+        }
+    }
+
+    private static CityHeartBlockEntity getBlockEntity(Inventory inv, BlockPos pos) {
+        BlockEntity be = inv.player.level().getBlockEntity(pos);
+        if (be instanceof CityHeartBlockEntity cityHeart) {
+            return cityHeart;
+        }
+        throw new IllegalStateException("No CityHeartBlockEntity at " + pos);
+    }
+
+    public CityHeartBlockEntity getBlockEntity() {
+        return blockEntity;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == BTN_UPGRADE) {
+            if (blockEntity.tryUpgrade()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack result = ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+
+        if (slot.hasItem()) {
+            ItemStack slotStack = slot.getItem();
+            result = slotStack.copy();
+
+            int depositEnd = CityHeartBlockEntity.DEPOSIT_SLOTS;
+
+            if (index < depositEnd) {
+                // Move from deposit to player inventory
+                if (!this.moveItemStackTo(slotStack, depositEnd, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else {
+                // Move from player inventory to deposit
+                if (!this.moveItemStackTo(slotStack, 0, depositEnd, false)) {
+                    return ItemStack.EMPTY;
+                }
+            }
+
+            if (slotStack.isEmpty()) {
+                slot.set(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+        }
+
+        return result;
+    }
+
+    public void setDepositSlotsActive(boolean active) {
+        for (ToggleableSlot slot : depositSlotList) {
+            slot.setSlotActive(active);
+        }
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return stillValid(this.access, player, blockEntity.getBlockState().getBlock());
+    }
+}

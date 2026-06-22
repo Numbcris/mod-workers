@@ -1,0 +1,21 @@
+{
+  "itemGroup.modworkers": "Mod Workers",
+  "block.modworkers.city_heart": "City Heart",
+  "item.modworkers.worker_tool": "Worker Tool",
+  "entity.modworkers.worker": "Worker",
+
+  "gui.modworkers.tab.upgrade": "Upgrade",
+  "gui.modworkers.tab.hire": "Hire",
+  "gui.modworkers.tab.zones": "Zones",
+  "gui.modworkers.upgrade": "Confirm",
+  "gui.modworkers.hire": "Hire",
+  "gui.modworkers.level": "Level: %d / %d",
+  "gui.modworkers.required": "Required materials:",
+  "gui.modworkers.max_level": "Maximum level reached!",
+  "gui.modworkers.hire_info": "Workers hired: %d",
+  "gui.modworkers.hire_cost": "Cost: %d XP levels",
+  "gui.modworkers.name_field": "Worker name",
+  "gui.modworkers.zones_placeholder": "Zones - Coming soon",
+
+  "message.modworkers.worker_info": "%s - Job: %s"
+}

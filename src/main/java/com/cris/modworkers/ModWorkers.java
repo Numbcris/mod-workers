@@ -1,0 +1,59 @@
+package com.cris.modworkers;
+
+import org.slf4j.Logger;
+
+import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.init.ModBlockEntities;
+import com.cris.modworkers.init.ModBlocks;
+import com.cris.modworkers.init.ModCreativeTabs;
+import com.cris.modworkers.init.ModEntities;
+import com.cris.modworkers.init.ModItems;
+import com.cris.modworkers.init.ModMenuTypes;
+import com.cris.modworkers.network.HireWorkerPayload;
+import com.mojang.logging.LogUtils;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+@Mod(ModWorkers.MODID)
+public class ModWorkers {
+    public static final String MODID = "modworkers";
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public ModWorkers(IEventBus modEventBus, ModContainer modContainer) {
+        LOGGER.info("Mod Workers initializing...");
+
+        // Register all deferred registers
+        ModBlocks.BLOCKS.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        ModEntities.ENTITIES.register(modEventBus);
+        ModMenuTypes.MENUS.register(modEventBus);
+        ModCreativeTabs.TABS.register(modEventBus);
+
+        // Mod bus events
+        modEventBus.addListener(this::registerEntityAttributes);
+        modEventBus.addListener(this::registerPayloads);
+
+        NeoForge.EVENT_BUS.register(this);
+    }
+
+    private void registerEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.WORKER.get(), WorkerEntity.createAttributes().build());
+    }
+
+    private void registerPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar(MODID).versioned("1.0");
+        registrar.playToServer(
+                HireWorkerPayload.TYPE,
+                HireWorkerPayload.STREAM_CODEC,
+                HireWorkerPayload::handle
+        );
+    }
+}
