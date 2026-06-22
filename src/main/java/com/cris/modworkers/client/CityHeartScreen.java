@@ -5,7 +5,6 @@ import com.cris.modworkers.menu.CityHeartMenu;
 import com.cris.modworkers.network.HireWorkerPayload;
 import com.cris.modworkers.worker.WorkerJob;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -66,11 +65,10 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         addRenderableWidget(tabHire);
         addRenderableWidget(tabZones);
 
-        // --- Upgrade tab ---
+        // --- Upgrade tab: Confirm button to the right of deposit slots ---
         upgradeButton = Button.builder(Component.translatable("gui.modworkers.upgrade"), b -> {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, CityHeartMenu.BTN_UPGRADE);
-            setStatus(Component.translatable("gui.modworkers.upgrading"), false);
-        }).bounds(x + 108, y + 68, 60, 18).build();
+        }).bounds(x + 88, y + 48, 80, 20).build();
         upgradeButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.upgrade.tooltip")));
         addRenderableWidget(upgradeButton);
 
@@ -116,7 +114,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         boolean isHire = tab == Tab.HIRE;
 
         upgradeButton.visible = isUpgrade;
-        upgradeButton.active = isUpgrade && this.menu.getBlockEntity().canUpgrade();
+        upgradeButton.active = isUpgrade && this.menu.canUpgrade();
 
         nameField.setVisible(isHire);
         nameField.setFocused(isHire);
@@ -141,7 +139,9 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
     protected void containerTick() {
         super.containerTick();
         if (statusTimer > 0) statusTimer--;
-        upgradeButton.active = this.menu.getBlockEntity().canUpgrade();
+        if (currentTab == Tab.UPGRADE) {
+            upgradeButton.active = this.menu.canUpgrade();
+        }
     }
 
     @Override
@@ -195,11 +195,9 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        CityHeartBlockEntity be = this.menu.getBlockEntity();
-
         switch (currentTab) {
-            case UPGRADE -> renderUpgradeTab(graphics, be);
-            case HIRE -> renderHireTab(graphics, be);
+            case UPGRADE -> renderUpgradeTab(graphics);
+            case HIRE -> renderHireTab(graphics);
             case ZONES -> {
                 graphics.drawString(this.font,
                         Component.translatable("gui.modworkers.zones_placeholder"),
@@ -213,7 +211,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         // Player inventory label
         graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
 
-        // Status message
+        // Status message (centered above inventory)
         if (statusTimer > 0 && !statusMessage.getString().isEmpty()) {
             int color = statusIsError ? 0xFF5555 : 0x55FF55;
             int textWidth = this.font.width(statusMessage);
@@ -222,42 +220,49 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         }
     }
 
-    private void renderUpgradeTab(GuiGraphics graphics, CityHeartBlockEntity be) {
+    private void renderUpgradeTab(GuiGraphics graphics) {
+        int level = this.menu.getHeartLevel();
+
+        // Row 1: Title
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.city_heart_title"),
                 8, 6, 0x404040, false);
 
+        // Row 2: Level
         graphics.drawString(this.font,
-                Component.translatable("gui.modworkers.level", be.getHeartLevel(), CityHeartBlockEntity.MAX_LEVEL),
+                Component.translatable("gui.modworkers.level", level, CityHeartBlockEntity.MAX_LEVEL),
                 8, 18, 0x404040, false);
 
-        if (be.canUpgrade()) {
-            graphics.drawString(this.font,
-                    Component.translatable("gui.modworkers.deposit_hint"),
-                    8, 70, 0x606060, false);
-
-            var req = be.getRequiredMaterials();
-            int iconX = 8;
+        // Row 3: Required materials (icons inline)
+        if (this.menu.canUpgrade()) {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.next_level_requires"),
-                    iconX, 78, 0x404040, false);
+                    8, 30, 0x404040, false);
 
-            // Material icons next to the text
+            var req = this.menu.getBlockEntity().getRequiredMaterials();
+            int iconX = 8;
+            // Material icons right of "Next level requires:" are too long — put them to the right
+            iconX = this.font.width(Component.translatable("gui.modworkers.next_level_requires")) + 12;
             for (ItemStack stack : req.items()) {
-                graphics.renderItem(stack, iconX, 88);
-                graphics.renderItemDecorations(this.font, stack, iconX, 88);
+                graphics.renderItem(stack, iconX, 26);
+                graphics.renderItemDecorations(this.font, stack, iconX, 26);
                 iconX += 20;
             }
+
+            // Hint below slots
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.deposit_hint"),
+                    8, 80, 0x606060, false);
         } else {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.max_level"),
-                    8, 70, 0x206020, false);
+                    8, 30, 0x206020, false);
         }
     }
 
-    private void renderHireTab(GuiGraphics graphics, CityHeartBlockEntity be) {
-        int hired = be.getHiredCount();
-        int cost = be.getHiringCostLevels();
+    private void renderHireTab(GuiGraphics graphics) {
+        int hired = this.menu.getHiredCount();
+        int cost = this.menu.getHiringCostLevels();
 
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.hire_info", hired),
