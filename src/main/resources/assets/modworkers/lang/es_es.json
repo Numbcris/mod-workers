@@ -61,9 +61,12 @@
   "gui.modworkers.storage.clear.tooltip": "Quitar todas las asignaciones de storage de este trabajador",
   "gui.modworkers.cancel": "Cancelar",
 
+  "gui.modworkers.work_target": "Objetivo: %d, %d, %d",
+  "gui.modworkers.inventory_slots": "Inventario: %d / %d slots usados",
+
   "message.modworkers.worker_info": "%s — Trabajo: %s",
-  "message.modworkers.worker_selected": "Seleccionado: %s",
-  "message.modworkers.select_worker_first": "Primero hacé click en un trabajador",
+  "message.modworkers.worker_selected": "[Shift+Click] Seleccionado: %s — ahora hacé click en un cofre para asignar storage",
+  "message.modworkers.select_worker_first": "¡Primero hacé Shift+Click en un trabajador!",
   "message.modworkers.banner_assigned": "%s asignado a este banderín",
   "message.modworkers.banner_assigned_to": "Banderín ya asignado a %s",
   "message.modworkers.no_available_fisher": "No hay pescador disponible cerca",

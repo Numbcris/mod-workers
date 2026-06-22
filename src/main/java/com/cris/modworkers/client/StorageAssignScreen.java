@@ -17,8 +17,8 @@ public class StorageAssignScreen extends Screen {
     private final UUID workerUUID;
     private final Component workerName;
     private final BlockPos storagePos;
-    private static final int PANEL_WIDTH = 160;
-    private static final int PANEL_HEIGHT = 120;
+    private static final int PANEL_WIDTH = 180;
+    private static final int PANEL_HEIGHT = 130;
 
     public StorageAssignScreen(UUID workerUUID, Component workerName, BlockPos storagePos) {
         super(Component.translatable("gui.modworkers.storage_assign_title"));
@@ -34,30 +34,31 @@ public class StorageAssignScreen extends Screen {
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - PANEL_HEIGHT) / 2;
 
-        int btnY = y + 45;
+        int btnY = y + 52;
+        int btnW = 50;
 
         Button inputBtn = Button.builder(Component.translatable("gui.modworkers.storage.input"), b -> assign(AssignStoragePayload.MODE_INPUT))
-                .bounds(x + 5, btnY, 46, 20).build();
+                .bounds(x + 8, btnY, btnW, 20).build();
         inputBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.storage.input.tooltip")));
         addRenderableWidget(inputBtn);
 
         Button outputBtn = Button.builder(Component.translatable("gui.modworkers.storage.output"), b -> assign(AssignStoragePayload.MODE_OUTPUT))
-                .bounds(x + 57, btnY, 46, 20).build();
+                .bounds(x + 64, btnY, btnW, 20).build();
         outputBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.storage.output.tooltip")));
         addRenderableWidget(outputBtn);
 
         Button bothBtn = Button.builder(Component.translatable("gui.modworkers.storage.both"), b -> assign(AssignStoragePayload.MODE_BOTH))
-                .bounds(x + 109, btnY, 46, 20).build();
+                .bounds(x + 120, btnY, btnW, 20).build();
         bothBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.storage.both.tooltip")));
         addRenderableWidget(bothBtn);
 
         Button clearBtn = Button.builder(Component.translatable("gui.modworkers.storage.clear"), b -> assign(AssignStoragePayload.MODE_CLEAR))
-                .bounds(x + 30, btnY + 26, 100, 20).build();
+                .bounds(x + 30, btnY + 28, 120, 20).build();
         clearBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.storage.clear.tooltip")));
         addRenderableWidget(clearBtn);
 
         addRenderableWidget(Button.builder(Component.translatable("gui.modworkers.cancel"), b -> onClose())
-                .bounds(x + 40, btnY + 52, 80, 20).build());
+                .bounds(x + 50, btnY + 54, 80, 20).build());
     }
 
     private void assign(int mode) {
@@ -73,22 +74,30 @@ public class StorageAssignScreen extends Screen {
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - PANEL_HEIGHT) / 2;
 
-        // Panel
-        graphics.fill(x, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFFC6C6C6);
-        graphics.fill(x, y, x + PANEL_WIDTH - 1, y + 1, 0xFFFFFFFF);
-        graphics.fill(x, y, x + 1, y + PANEL_HEIGHT - 1, 0xFFFFFFFF);
-        graphics.fill(x + 1, y + PANEL_HEIGHT - 1, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
-        graphics.fill(x + PANEL_WIDTH - 1, y + 1, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
+        // Solid opaque panel
+        graphics.fill(x, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF2B2B2B);
+        // Border
+        graphics.fill(x, y, x + PANEL_WIDTH, y + 1, 0xFF555555);
+        graphics.fill(x, y, x + 1, y + PANEL_HEIGHT, 0xFF555555);
+        graphics.fill(x + PANEL_WIDTH - 1, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
+        graphics.fill(x, y + PANEL_HEIGHT - 1, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
+        // Title bar
+        graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 1, y + 22, 0xFF3C3C3C);
 
         // Title
         graphics.drawCenteredString(this.font,
                 Component.translatable("gui.modworkers.storage_for", workerName),
-                x + PANEL_WIDTH / 2, y + 8, 0xFFFFFF);
+                x + PANEL_WIDTH / 2, y + 7, 0xFFFFFF);
 
         // Instruction
         graphics.drawCenteredString(this.font,
                 Component.translatable("gui.modworkers.storage_mode"),
-                x + PANEL_WIDTH / 2, y + 24, 0xE0E0E0);
+                x + PANEL_WIDTH / 2, y + 30, 0xAAAAAA);
+
+        // Storage position info
+        graphics.drawCenteredString(this.font,
+                Component.literal("@ " + storagePos.getX() + ", " + storagePos.getY() + ", " + storagePos.getZ()),
+                x + PANEL_WIDTH / 2, y + 42, 0x808080);
 
         super.render(graphics, mouseX, mouseY, partialTick);
     }

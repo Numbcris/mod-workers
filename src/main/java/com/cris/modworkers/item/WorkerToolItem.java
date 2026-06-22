@@ -9,6 +9,7 @@ import com.cris.modworkers.client.WorkerJobScreen;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.worker.WorkerJob;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -51,6 +52,10 @@ public class WorkerToolItem extends Item {
         selectedWorkers.put(player.getUUID(), workerUUID);
     }
 
+    public static void clearSelection(Player player) {
+        selectedWorkers.remove(player.getUUID());
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -83,10 +88,9 @@ public class WorkerToolItem extends Item {
 
         // Storage block: assign to selected worker
         if (level.getCapability(Capabilities.ItemHandler.BLOCK, context.getClickedPos(), null) != null) {
-            if (level.isClientSide) {
-                UUID selectedUUID = getSelectedWorker(player);
-                if (selectedUUID != null) {
-                    // Find the worker entity on client for the name
+            UUID selectedUUID = getSelectedWorker(player);
+            if (selectedUUID != null) {
+                if (level.isClientSide) {
                     Entity entity = findEntityByUUID(level, player, selectedUUID);
                     Component workerName = Component.literal("Worker");
                     if (entity instanceof WorkerEntity w && w.getCustomName() != null) {
@@ -94,9 +98,12 @@ public class WorkerToolItem extends Item {
                     }
                     Minecraft.getInstance().setScreen(new StorageAssignScreen(
                             selectedUUID, workerName, context.getClickedPos()));
-                } else {
+                }
+            } else {
+                if (!level.isClientSide) {
                     player.displayClientMessage(
-                            Component.translatable("message.modworkers.select_worker_first"), true);
+                            Component.translatable("message.modworkers.select_worker_first")
+                                    .withStyle(ChatFormatting.RED), false);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -107,18 +114,25 @@ public class WorkerToolItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (target instanceof WorkerEntity worker) {
-            if (player.level().isClientSide) {
-                Minecraft.getInstance().setScreen(new WorkerJobScreen(worker));
-            } else {
+        if (!(target instanceof WorkerEntity worker)) return InteractionResult.PASS;
+
+        // Shift+click = select worker for storage assignment
+        if (player.isShiftKeyDown()) {
+            if (!player.level().isClientSide) {
                 selectWorker(player, worker.getUUID());
                 Component name = worker.getCustomName() != null ? worker.getCustomName() : Component.literal("???");
                 player.displayClientMessage(
-                        Component.translatable("message.modworkers.worker_selected", name), true);
+                        Component.translatable("message.modworkers.worker_selected", name)
+                                .withStyle(ChatFormatting.GREEN), false);
             }
             return InteractionResult.sidedSuccess(player.level().isClientSide);
         }
-        return InteractionResult.PASS;
+
+        // Normal click = open job menu
+        if (player.level().isClientSide) {
+            Minecraft.getInstance().setScreen(new WorkerJobScreen(worker));
+        }
+        return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 
     private void handleBannerClick(ServerLevel serverLevel, Player player, FishingBannerBlockEntity banner, BlockPos bannerPos) {
@@ -127,21 +141,21 @@ public class WorkerToolItem extends Item {
             if (existing instanceof WorkerEntity w) {
                 Component name = w.getCustomName() != null ? w.getCustomName() : Component.literal("???");
                 player.displayClientMessage(
-                        Component.translatable("message.modworkers.banner_assigned_to", name), true);
+                        Component.translatable("message.modworkers.banner_assigned_to", name)
+                                .withStyle(ChatFormatting.YELLOW), false);
                 return;
             }
-            // Worker no longer exists, clear
             banner.setAssignedWorker(null);
         }
 
-        // Find nearest unassigned fisher
         List<WorkerEntity> fishers = serverLevel.getEntitiesOfClass(WorkerEntity.class,
                 new AABB(bannerPos).inflate(32),
                 w -> w.getWorkerJob() == WorkerJob.FISHER && w.getWorkTargetPos() == null);
 
         if (fishers.isEmpty()) {
             player.displayClientMessage(
-                    Component.translatable("message.modworkers.no_available_fisher"), true);
+                    Component.translatable("message.modworkers.no_available_fisher")
+                            .withStyle(ChatFormatting.RED), false);
             return;
         }
 
@@ -153,7 +167,8 @@ public class WorkerToolItem extends Item {
 
         Component name = fisher.getCustomName() != null ? fisher.getCustomName() : Component.literal("???");
         player.displayClientMessage(
-                Component.translatable("message.modworkers.banner_assigned", name), true);
+                Component.translatable("message.modworkers.banner_assigned", name)
+                        .withStyle(ChatFormatting.GREEN), false);
     }
 
     @Nullable

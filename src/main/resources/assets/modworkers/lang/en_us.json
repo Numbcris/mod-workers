@@ -61,9 +61,12 @@
   "gui.modworkers.storage.clear.tooltip": "Remove all storage assignments from this worker",
   "gui.modworkers.cancel": "Cancel",
 
+  "gui.modworkers.work_target": "Work target: %d, %d, %d",
+  "gui.modworkers.inventory_slots": "Inventory: %d / %d slots used",
+
   "message.modworkers.worker_info": "%s — Job: %s",
-  "message.modworkers.worker_selected": "Selected: %s",
-  "message.modworkers.select_worker_first": "Click a worker first to select them",
+  "message.modworkers.worker_selected": "[Shift+Click] Selected: %s — now click a chest to assign storage",
+  "message.modworkers.select_worker_first": "Shift+Click a worker first to select them!",
   "message.modworkers.banner_assigned": "Assigned %s to this banner",
   "message.modworkers.banner_assigned_to": "Banner already assigned to %s",
   "message.modworkers.no_available_fisher": "No available fisher nearby",

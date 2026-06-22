@@ -8,6 +8,8 @@ import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -126,6 +128,17 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
         heartLevel++;
         syncToClient();
         return true;
+    }
+
+    // --- Cleanup dead workers ---
+
+    public void tickServer(ServerLevel serverLevel) {
+        if (serverLevel.getGameTime() % 100 != 0) return; // every 5 seconds
+        boolean changed = hiredWorkers.removeIf(uuid -> {
+            Entity entity = serverLevel.getEntity(uuid);
+            return entity == null || !entity.isAlive();
+        });
+        if (changed) syncToClient();
     }
 
     // --- Hiring ---
