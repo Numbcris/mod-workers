@@ -70,18 +70,21 @@ public class StorageAssignScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - PANEL_HEIGHT) / 2;
 
         // Solid opaque panel
         graphics.fill(x, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF2B2B2B);
-        // Border
         graphics.fill(x, y, x + PANEL_WIDTH, y + 1, 0xFF555555);
         graphics.fill(x, y, x + 1, y + PANEL_HEIGHT, 0xFF555555);
         graphics.fill(x + PANEL_WIDTH - 1, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
         graphics.fill(x, y + PANEL_HEIGHT - 1, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
-        // Title bar
         graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 1, y + 22, 0xFF3C3C3C);
 
         // Title
@@ -99,6 +102,7 @@ public class StorageAssignScreen extends Screen {
                 Component.literal("@ " + storagePos.getX() + ", " + storagePos.getY() + ", " + storagePos.getZ()),
                 x + PANEL_WIDTH / 2, y + 42, 0x808080);
 
+        // Render widgets (buttons) on top
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 

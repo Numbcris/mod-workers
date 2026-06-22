@@ -165,7 +165,7 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && level().getGameTime() % 20 == 0) {
+        if (!level().isClientSide) {
             ItemStack toolInSlot = inventory.getStackInSlot(0);
             if (!ItemStack.matches(getMainHandItem(), toolInSlot)) {
                 setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());

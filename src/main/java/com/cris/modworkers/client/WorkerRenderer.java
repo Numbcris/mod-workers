@@ -6,6 +6,8 @@ import net.minecraft.client.model.VillagerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.CrossedArmsItemLayer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public class WorkerRenderer extends MobRenderer<WorkerEntity, VillagerModel<WorkerEntity>> {
@@ -15,6 +17,7 @@ public class WorkerRenderer extends MobRenderer<WorkerEntity, VillagerModel<Work
 
     public WorkerRenderer(EntityRendererProvider.Context context) {
         super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5f);
+        this.addLayer(new CrossedArmsItemLayer<>(this, context.getItemInHandRenderer()));
     }
 
     @Override

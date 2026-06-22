@@ -4,6 +4,7 @@ import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -165,8 +166,17 @@ public class FishGoal extends Goal {
 
         // Visual/sound feedback
         worker.swing(worker.getUsedItemHand());
-        serverLevel.playSound(null, worker.getX(), worker.getY(), worker.getZ(),
-                SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5f, 1.0f);
+        BlockPos bannerPos = worker.getWorkTargetPos();
+        if (bannerPos != null) {
+            serverLevel.playSound(null, bannerPos.getX(), bannerPos.getY(), bannerPos.getZ(),
+                    SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 1.0f, 1.0f);
+            serverLevel.sendParticles(ParticleTypes.FISHING,
+                    bannerPos.getX() + 0.5, bannerPos.getY() + 0.5, bannerPos.getZ() + 0.5,
+                    8, 0.5, 0.2, 0.5, 0.02);
+            serverLevel.sendParticles(ParticleTypes.SPLASH,
+                    bannerPos.getX() + 0.5, bannerPos.getY() + 0.5, bannerPos.getZ() + 0.5,
+                    15, 0.5, 0.1, 0.5, 0.05);
+        }
     }
 
     private void handleDeposit(ServerLevel serverLevel) {
