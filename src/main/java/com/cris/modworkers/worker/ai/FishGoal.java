@@ -77,27 +77,34 @@ public class FishGoal extends Goal {
             return;
         }
 
-        // Step 2: Walk to ON TOP of the banner
-        double distToBanner = worker.distanceToSqr(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5);
-        if (distToBanner > 2.5) {
+        // Step 2: Walk toward the banner
+        double distToBanner = worker.distanceToSqr(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5);
+        if (distToBanner > 4.0) {
             worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5, 0.6);
             isAtBanner = false;
             return;
         }
 
-        // Step 3: At the banner — fish!
+        // Step 3: Snap to exact position on top of banner
         if (!isAtBanner) {
             isAtBanner = true;
-            worker.getNavigation().stop();
             waterPos = findWaterNearBanner();
+            worker.getNavigation().stop();
         }
 
-        // Look forward toward the water at eye level (not down)
+        // Force position on top of the banner every tick
+        worker.moveTo(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5,
+                worker.getYRot(), worker.getXRot());
+
+        // Force body + head to face the water
         if (waterPos != null) {
-            worker.getLookControl().setLookAt(
-                    waterPos.getX() + 0.5,
-                    worker.getEyeY(),
-                    waterPos.getZ() + 0.5);
+            double dx = waterPos.getX() + 0.5 - worker.getX();
+            double dz = waterPos.getZ() + 0.5 - worker.getZ();
+            float yaw = (float)(Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0f;
+            worker.setYRot(yaw);
+            worker.yBodyRot = yaw;
+            worker.yHeadRot = yaw;
+            worker.setXRot(0);
         }
 
         // Count down and fish

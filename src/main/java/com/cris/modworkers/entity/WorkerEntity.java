@@ -167,8 +167,13 @@ public class WorkerEntity extends PathfinderMob {
         super.tick();
         if (!level().isClientSide) {
             ItemStack toolInSlot = inventory.getStackInSlot(0);
-            if (!ItemStack.matches(getMainHandItem(), toolInSlot)) {
-                setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());
+            // Don't show item in crossed arms when fishing — FishingRodLayer handles it
+            boolean isFishing = getWorkerJob() == WorkerJob.FISHER
+                    && getWorkTargetPos() != null
+                    && toolInSlot.getItem() instanceof net.minecraft.world.item.FishingRodItem;
+            ItemStack toShow = isFishing ? ItemStack.EMPTY : toolInSlot.copy();
+            if (!ItemStack.matches(getMainHandItem(), toShow)) {
+                setItemSlot(EquipmentSlot.MAINHAND, toShow);
             }
         }
     }
