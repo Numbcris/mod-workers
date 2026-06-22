@@ -27,8 +27,8 @@ public class FishingRodLayer extends RenderLayer<WorkerEntity, VillagerModel<Wor
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                        WorkerEntity entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        ItemStack mainHand = entity.getMainHandItem();
-        if (!(mainHand.getItem() instanceof FishingRodItem)) return;
+        ItemStack rodStack = entity.getInventory().getStackInSlot(0);
+        if (!(rodStack.getItem() instanceof FishingRodItem)) return;
         if (entity.getWorkerJob() != WorkerJob.FISHER) return;
         if (entity.getWorkTargetPos() == null) return;
 
@@ -50,7 +50,7 @@ public class FishingRodLayer extends RenderLayer<WorkerEntity, VillagerModel<Wor
         poseStack.scale(1.2f, 1.2f, 1.2f);
 
         Minecraft.getInstance().getItemRenderer().renderStatic(
-                mainHand, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                rodStack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
                 packedLight, OverlayTexture.NO_OVERLAY,
                 poseStack, buffer, entity.level(), entity.getId());
 

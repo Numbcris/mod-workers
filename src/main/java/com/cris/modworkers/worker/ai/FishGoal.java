@@ -70,8 +70,8 @@ public class FishGoal extends Goal {
 
         if (depositCooldown > 0) depositCooldown--;
 
-        // Step 1: Deposit if needed
-        if (worker.hasItemsInInventory() && worker.getOutputStoragePos() != null && depositCooldown <= 0) {
+        // Step 1: Deposit only when inventory is full
+        if (!worker.hasInventorySpace() && worker.getOutputStoragePos() != null && depositCooldown <= 0) {
             handleDeposit(serverLevel);
             isAtBanner = false;
             return;
