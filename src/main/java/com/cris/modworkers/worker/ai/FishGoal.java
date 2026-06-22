@@ -8,8 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
@@ -79,10 +77,10 @@ public class FishGoal extends Goal {
             return;
         }
 
-        // Step 2: Walk to banner if not there
+        // Step 2: Walk to ON TOP of the banner
         double distToBanner = worker.distanceToSqr(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5);
-        if (distToBanner > 6.0) {
-            worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5, 0.6);
+        if (distToBanner > 2.5) {
+            worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5, 0.6);
             isAtBanner = false;
             return;
         }
@@ -94,9 +92,12 @@ public class FishGoal extends Goal {
             waterPos = findWaterNearBanner();
         }
 
-        // Look at the water, not the banner
+        // Look forward toward the water at eye level (not down)
         if (waterPos != null) {
-            worker.getLookControl().setLookAt(waterPos.getX() + 0.5, waterPos.getY() + 0.3, waterPos.getZ() + 0.5);
+            worker.getLookControl().setLookAt(
+                    waterPos.getX() + 0.5,
+                    worker.getEyeY(),
+                    waterPos.getZ() + 0.5);
         }
 
         // Count down and fish
@@ -126,13 +127,14 @@ public class FishGoal extends Goal {
             }
         }
 
-        // Visual feedback
-        worker.swing(worker.getUsedItemHand());
+        // Visual feedback — splash particles only, no sound
         if (waterPos != null) {
-            serverLevel.playSound(null, waterPos, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 1.0f, 1.0f);
             serverLevel.sendParticles(ParticleTypes.SPLASH,
                     waterPos.getX() + 0.5, waterPos.getY() + 1.0, waterPos.getZ() + 0.5,
                     20, 0.3, 0.1, 0.3, 0.1);
+            serverLevel.sendParticles(ParticleTypes.FISHING,
+                    waterPos.getX() + 0.5, waterPos.getY() + 1.0, waterPos.getZ() + 0.5,
+                    5, 0.2, 0.05, 0.2, 0.01);
         }
     }
 
