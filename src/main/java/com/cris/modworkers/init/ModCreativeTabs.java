@@ -21,6 +21,7 @@ public class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.CITY_HEART.get());
                         output.accept(ModItems.WORKER_TOOL.get());
+                        output.accept(ModItems.FISHING_BANNER.get());
                     })
                     .build());
 }

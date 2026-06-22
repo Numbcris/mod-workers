@@ -1,6 +1,7 @@
 {
   "itemGroup.modworkers": "Mod Workers",
   "block.modworkers.city_heart": "Corazón de la Ciudad",
+  "block.modworkers.fishing_banner": "Banderín de Pesca",
   "item.modworkers.worker_tool": "Herramienta de Trabajo",
   "entity.modworkers.worker": "Trabajador",
 
@@ -34,5 +35,34 @@
   "gui.modworkers.zones_placeholder": "Zonas",
   "gui.modworkers.zones_desc": "Disponible en una futura actualización",
 
-  "message.modworkers.worker_info": "%s — Trabajo: %s"
+  "gui.modworkers.worker_job_title": "Trabajo del Aldeano",
+  "gui.modworkers.current_job": "Actual: %s",
+  "gui.modworkers.assign_job": "Asignar trabajo:",
+  "gui.modworkers.job.none": "Ninguno",
+  "gui.modworkers.job.fisher": "Pescador",
+  "gui.modworkers.job.logger": "Leñador",
+  "gui.modworkers.job.forester": "Forestal",
+  "gui.modworkers.job.farmer": "Granjero",
+  "gui.modworkers.job.miner": "Minero",
+  "gui.modworkers.job.none.tooltip": "Quitar asignación de trabajo",
+  "gui.modworkers.job.fisher.tooltip": "Asignar como pescador — pesca en un Banderín de Pesca",
+  "gui.modworkers.close": "Cerrar",
+
+  "gui.modworkers.storage_assign_title": "Asignar Storage",
+  "gui.modworkers.storage_for": "Storage para %s",
+  "gui.modworkers.storage_mode": "Elegí el modo:",
+  "gui.modworkers.storage.input": "Entrada",
+  "gui.modworkers.storage.output": "Salida",
+  "gui.modworkers.storage.both": "Ambos",
+  "gui.modworkers.storage.input.tooltip": "El trabajador saca items de este cofre",
+  "gui.modworkers.storage.output.tooltip": "El trabajador deposita items en este cofre",
+  "gui.modworkers.storage.both.tooltip": "El trabajador saca y deposita items en este cofre",
+  "gui.modworkers.cancel": "Cancelar",
+
+  "message.modworkers.worker_info": "%s — Trabajo: %s",
+  "message.modworkers.worker_selected": "Seleccionado: %s",
+  "message.modworkers.select_worker_first": "Primero hacé click en un trabajador",
+  "message.modworkers.banner_assigned": "%s asignado a este banderín",
+  "message.modworkers.banner_assigned_to": "Banderín ya asignado a %s",
+  "message.modworkers.no_available_fisher": "No hay pescador disponible cerca"
 }

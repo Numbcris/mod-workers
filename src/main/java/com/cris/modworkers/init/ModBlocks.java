@@ -2,6 +2,7 @@ package com.cris.modworkers.init;
 
 import com.cris.modworkers.ModWorkers;
 import com.cris.modworkers.block.CityHeartBlock;
+import com.cris.modworkers.block.FishingBannerBlock;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -18,4 +19,10 @@ public class ModBlocks {
                     .sound(SoundType.METAL)
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> 7)));
+
+    public static final DeferredBlock<Block> FISHING_BANNER = BLOCKS.register("fishing_banner",
+            () -> new FishingBannerBlock(BlockBehaviour.Properties.of()
+                    .strength(1.0f)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
 }

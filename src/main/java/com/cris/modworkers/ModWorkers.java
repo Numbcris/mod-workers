@@ -9,6 +9,8 @@ import com.cris.modworkers.init.ModCreativeTabs;
 import com.cris.modworkers.init.ModEntities;
 import com.cris.modworkers.init.ModItems;
 import com.cris.modworkers.init.ModMenuTypes;
+import com.cris.modworkers.network.AssignJobPayload;
+import com.cris.modworkers.network.AssignStoragePayload;
 import com.cris.modworkers.network.HireWorkerPayload;
 import com.mojang.logging.LogUtils;
 
@@ -51,6 +53,16 @@ public class ModWorkers {
                 HireWorkerPayload.TYPE,
                 HireWorkerPayload.STREAM_CODEC,
                 HireWorkerPayload::handle
+        );
+        registrar.playToServer(
+                AssignJobPayload.TYPE,
+                AssignJobPayload.STREAM_CODEC,
+                AssignJobPayload::handle
+        );
+        registrar.playToServer(
+                AssignStoragePayload.TYPE,
+                AssignStoragePayload.STREAM_CODEC,
+                AssignStoragePayload::handle
         );
     }
 }

@@ -1,6 +1,7 @@
 {
   "itemGroup.modworkers": "Mod Workers",
   "block.modworkers.city_heart": "City Heart",
+  "block.modworkers.fishing_banner": "Fishing Banner",
   "item.modworkers.worker_tool": "Worker Tool",
   "entity.modworkers.worker": "Worker",
 
@@ -34,5 +35,34 @@
   "gui.modworkers.zones_placeholder": "Zones",
   "gui.modworkers.zones_desc": "Available in a future update",
 
-  "message.modworkers.worker_info": "%s — Job: %s"
+  "gui.modworkers.worker_job_title": "Worker Job",
+  "gui.modworkers.current_job": "Current: %s",
+  "gui.modworkers.assign_job": "Assign job:",
+  "gui.modworkers.job.none": "None",
+  "gui.modworkers.job.fisher": "Fisher",
+  "gui.modworkers.job.logger": "Logger",
+  "gui.modworkers.job.forester": "Forester",
+  "gui.modworkers.job.farmer": "Farmer",
+  "gui.modworkers.job.miner": "Miner",
+  "gui.modworkers.job.none.tooltip": "Remove job assignment",
+  "gui.modworkers.job.fisher.tooltip": "Assign as fisher — catches fish at a Fishing Banner",
+  "gui.modworkers.close": "Close",
+
+  "gui.modworkers.storage_assign_title": "Assign Storage",
+  "gui.modworkers.storage_for": "Storage for %s",
+  "gui.modworkers.storage_mode": "Choose storage mode:",
+  "gui.modworkers.storage.input": "Input",
+  "gui.modworkers.storage.output": "Output",
+  "gui.modworkers.storage.both": "Both",
+  "gui.modworkers.storage.input.tooltip": "Worker takes items from this storage",
+  "gui.modworkers.storage.output.tooltip": "Worker deposits items into this storage",
+  "gui.modworkers.storage.both.tooltip": "Worker takes from and deposits into this storage",
+  "gui.modworkers.cancel": "Cancel",
+
+  "message.modworkers.worker_info": "%s — Job: %s",
+  "message.modworkers.worker_selected": "Selected: %s",
+  "message.modworkers.select_worker_first": "Click a worker first to select them",
+  "message.modworkers.banner_assigned": "Assigned %s to this banner",
+  "message.modworkers.banner_assigned_to": "Banner already assigned to %s",
+  "message.modworkers.no_available_fisher": "No available fisher nearby"
 }

@@ -1,6 +1,7 @@
 package com.cris.modworkers.entity;
 
 import com.cris.modworkers.worker.WorkerJob;
+import com.cris.modworkers.worker.ai.FishGoal;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -9,8 +10,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -19,11 +21,10 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.npc.VillagerData;
-import net.minecraft.world.entity.npc.VillagerType;
-import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
 
@@ -32,8 +33,14 @@ public class WorkerEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_JOB =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.INT);
 
-    @Nullable
-    private BlockPos homeHeartPos;
+    public static final int INVENTORY_SIZE = 9;
+
+    @Nullable private BlockPos homeHeartPos;
+    @Nullable private BlockPos workTargetPos;
+    @Nullable private BlockPos inputStoragePos;
+    @Nullable private BlockPos outputStoragePos;
+
+    private final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SIZE);
 
     public WorkerEntity(EntityType<? extends WorkerEntity> type, Level level) {
         super(type, level);
@@ -49,9 +56,10 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new WaterAvoidingRandomStrollGoal(this, 0.6));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 6.0f));
-        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(1, new FishGoal(this));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -70,7 +78,7 @@ public class WorkerEntity extends PathfinderMob {
         this.entityData.set(DATA_JOB, job.ordinal());
     }
 
-    // --- Home Heart ---
+    // --- Positions ---
 
     @Nullable
     public BlockPos getHomeHeartPos() {
@@ -81,7 +89,77 @@ public class WorkerEntity extends PathfinderMob {
         this.homeHeartPos = pos;
     }
 
-    // --- Sounds (vanilla villager) ---
+    @Nullable
+    public BlockPos getWorkTargetPos() {
+        return workTargetPos;
+    }
+
+    public void setWorkTargetPos(@Nullable BlockPos pos) {
+        this.workTargetPos = pos;
+    }
+
+    @Nullable
+    public BlockPos getInputStoragePos() {
+        return inputStoragePos;
+    }
+
+    public void setInputStoragePos(@Nullable BlockPos pos) {
+        this.inputStoragePos = pos;
+    }
+
+    @Nullable
+    public BlockPos getOutputStoragePos() {
+        return outputStoragePos;
+    }
+
+    public void setOutputStoragePos(@Nullable BlockPos pos) {
+        this.outputStoragePos = pos;
+    }
+
+    // --- Inventory ---
+
+    public ItemStackHandler getInventory() {
+        return inventory;
+    }
+
+    public boolean hasInventorySpace() {
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            if (inventory.getStackInSlot(i).isEmpty() ||
+                    inventory.getStackInSlot(i).getCount() < inventory.getStackInSlot(i).getMaxStackSize()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public ItemStack addItemToInventory(ItemStack stack) {
+        ItemStack remaining = stack.copy();
+        for (int i = 0; i < INVENTORY_SIZE && !remaining.isEmpty(); i++) {
+            remaining = inventory.insertItem(i, remaining, false);
+        }
+        return remaining;
+    }
+
+    public boolean hasItemsInInventory() {
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            if (!inventory.getStackInSlot(i).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(serverLevel, source, recentlyHit);
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty()) {
+                Containers.dropItemStack(level(), getX(), getY(), getZ(), stack);
+                inventory.setStackInSlot(i, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    // --- Sounds ---
 
     @Nullable
     @Override
@@ -105,19 +183,39 @@ public class WorkerEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("WorkerJob", getWorkerJob().ordinal());
-        if (homeHeartPos != null) {
-            tag.putInt("HomeX", homeHeartPos.getX());
-            tag.putInt("HomeY", homeHeartPos.getY());
-            tag.putInt("HomeZ", homeHeartPos.getZ());
-        }
+        tag.put("WorkerInventory", inventory.serializeNBT(registryAccess()));
+        saveBlockPos(tag, "Home", homeHeartPos);
+        saveBlockPos(tag, "WorkTarget", workTargetPos);
+        saveBlockPos(tag, "InputStorage", inputStoragePos);
+        saveBlockPos(tag, "OutputStorage", outputStoragePos);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
-        if (tag.contains("HomeX")) {
-            homeHeartPos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
+        if (tag.contains("WorkerInventory")) {
+            inventory.deserializeNBT(registryAccess(), tag.getCompound("WorkerInventory"));
         }
+        homeHeartPos = loadBlockPos(tag, "Home");
+        workTargetPos = loadBlockPos(tag, "WorkTarget");
+        inputStoragePos = loadBlockPos(tag, "InputStorage");
+        outputStoragePos = loadBlockPos(tag, "OutputStorage");
+    }
+
+    private void saveBlockPos(CompoundTag tag, String prefix, @Nullable BlockPos pos) {
+        if (pos != null) {
+            tag.putInt(prefix + "X", pos.getX());
+            tag.putInt(prefix + "Y", pos.getY());
+            tag.putInt(prefix + "Z", pos.getZ());
+        }
+    }
+
+    @Nullable
+    private BlockPos loadBlockPos(CompoundTag tag, String prefix) {
+        if (tag.contains(prefix + "X")) {
+            return new BlockPos(tag.getInt(prefix + "X"), tag.getInt(prefix + "Y"), tag.getInt(prefix + "Z"));
+        }
+        return null;
     }
 }
