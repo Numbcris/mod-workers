@@ -1,22 +1,23 @@
 package com.cris.modworkers.client;
 
+import com.cris.modworkers.ModWorkers;
 import com.cris.modworkers.entity.WorkerEntity;
 
-import net.minecraft.client.model.VillagerModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.CrossedArmsItemLayer;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-public class WorkerRenderer extends MobRenderer<WorkerEntity, VillagerModel<WorkerEntity>> {
+public class WorkerRenderer extends HumanoidMobRenderer<WorkerEntity, WorkerModel> {
+
+    public static final ModelLayerLocation WORKER_LAYER =
+            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(ModWorkers.MODID, "worker"), "main");
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/entity/villager/villager.png");
+            ResourceLocation.withDefaultNamespace("textures/entity/steve.png");
 
     public WorkerRenderer(EntityRendererProvider.Context context) {
-        super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5f);
-        this.addLayer(new CrossedArmsItemLayer<>(this, context.getItemInHandRenderer()));
+        super(context, new WorkerModel(context.bakeLayer(WORKER_LAYER)), 0.5f);
     }
 
     @Override

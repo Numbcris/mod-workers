@@ -1,0 +1,42 @@
+package com.cris.modworkers.client;
+
+import com.cris.modworkers.entity.WorkerEntity;
+
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.*;
+
+public class WorkerModel extends HumanoidModel<WorkerEntity> {
+
+    public WorkerModel(ModelPart root) {
+        super(root);
+    }
+
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f);
+        PartDefinition root = mesh.getRoot();
+
+        // Override head: villager-style (10x10x10 instead of 8x8x8)
+        PartDefinition head = root.addOrReplaceChild("head",
+                CubeListBuilder.create()
+                        .texOffs(0, 0)
+                        .addBox(-5.0f, -10.0f, -5.0f, 10.0f, 10.0f, 10.0f),
+                PartPose.ZERO);
+
+        // Nose: villager signature feature (child of head)
+        head.addOrReplaceChild("nose",
+                CubeListBuilder.create()
+                        .texOffs(24, 0)
+                        .addBox(-1.0f, -3.0f, -6.0f, 2.0f, 4.0f, 2.0f),
+                PartPose.ZERO);
+
+        // Empty hat (required by HumanoidModel but we don't use it)
+        root.addOrReplaceChild("hat",
+                CubeListBuilder.create(),
+                PartPose.ZERO);
+
+        // Body, arms, legs: keep HumanoidModel defaults (already in mesh)
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+}

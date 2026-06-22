@@ -134,7 +134,8 @@ public class FishGoal extends Goal {
             }
         }
 
-        // Visual feedback — splash particles only, no sound
+        // Visual feedback — swing arm + splash particles
+        worker.swing(worker.getUsedItemHand());
         if (waterPos != null) {
             serverLevel.sendParticles(ParticleTypes.SPLASH,
                     waterPos.getX() + 0.5, waterPos.getY() + 1.0, waterPos.getZ() + 0.5,
