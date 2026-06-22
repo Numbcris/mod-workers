@@ -12,8 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -147,22 +146,35 @@ public class FishGoal extends Goal {
     private void catchFish(ServerLevel serverLevel, ItemStack rod) {
         if (!worker.hasInventorySpace()) return;
 
-        LootTable table = serverLevel.getServer().reloadableRegistries()
-                .getLootTable(BuiltInLootTables.FISHING);
+        List<ItemStack> loot = List.of();
+        try {
+            LootTable table = serverLevel.getServer().reloadableRegistries()
+                    .getLootTable(BuiltInLootTables.FISHING);
 
-        LootParams params = new LootParams.Builder(serverLevel)
-                .withParameter(LootContextParams.ORIGIN, worker.position())
-                .withParameter(LootContextParams.THIS_ENTITY, worker)
-                .withParameter(LootContextParams.TOOL, rod)
-                .create(LootContextParamSets.FISHING);
+            LootParams params = new LootParams.Builder(serverLevel)
+                    .withParameter(LootContextParams.ORIGIN, worker.position())
+                    .withParameter(LootContextParams.THIS_ENTITY, worker)
+                    .withParameter(LootContextParams.TOOL, rod)
+                    .create(LootContextParamSets.FISHING);
 
-        List<ItemStack> loot = table.getRandomItems(params);
+            loot = table.getRandomItems(params);
+        } catch (Exception ignored) {}
+
+        if (loot.isEmpty()) {
+            loot = generateFallbackLoot(serverLevel);
+        }
+
         for (ItemStack item : loot) {
             worker.addItemToInventory(item);
         }
 
         // Damage the rod
-        rod.hurtAndBreak(1, serverLevel, null, item -> {});
+        if (rod.isDamageableItem()) {
+            rod.setDamageValue(rod.getDamageValue() + 1);
+            if (rod.getDamageValue() >= rod.getMaxDamage()) {
+                rod.shrink(1);
+            }
+        }
 
         // Visual/sound feedback
         worker.swing(worker.getUsedItemHand());
@@ -177,6 +189,15 @@ public class FishGoal extends Goal {
                     bannerPos.getX() + 0.5, bannerPos.getY() + 0.5, bannerPos.getZ() + 0.5,
                     15, 0.5, 0.1, 0.5, 0.05);
         }
+    }
+
+    private List<ItemStack> generateFallbackLoot(ServerLevel serverLevel) {
+        int roll = worker.getRandom().nextInt(100);
+        if (roll < 60) return List.of(new ItemStack(Items.COD));
+        if (roll < 85) return List.of(new ItemStack(Items.SALMON));
+        if (roll < 92) return List.of(new ItemStack(Items.TROPICAL_FISH));
+        if (roll < 97) return List.of(new ItemStack(Items.PUFFERFISH));
+        return List.of(new ItemStack(Items.BONE));
     }
 
     private void handleDeposit(ServerLevel serverLevel) {

@@ -50,6 +50,7 @@
   "gui.modworkers.tab.job": "Trabajo",
   "gui.modworkers.tab.inventory": "Inventario",
   "gui.modworkers.tool_slot": "Herramienta ↓   Inventario ↓",
+  "gui.modworkers.tool_label": "Herram.",
 
   "gui.modworkers.storage_assign_title": "Asignar Storage",
   "gui.modworkers.storage_for": "Storage para %s",

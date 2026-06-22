@@ -106,17 +106,27 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         graphics.fill(x + imageWidth - 1, y + 1, x + imageWidth, y + imageHeight, 0xFF555555);
 
         if (currentTab == Tab.INVENTORY) {
-            // Worker inventory slot backgrounds
-            for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            // Tool slot (slot 0) with highlighted border
+            Slot toolSlot = this.menu.getSlot(0);
+            if (toolSlot.isActive()) {
+                // Gold border around tool slot
+                int tsx = x + toolSlot.x - 2;
+                int tsy = y + toolSlot.y - 2;
+                graphics.fill(tsx, tsy, tsx + 20, tsy + 20, 0xFFC8A832);
+                drawSlotBg(graphics, x + toolSlot.x - 1, y + toolSlot.y - 1);
+            }
+
+            // Regular inventory slots (1-8)
+            for (int i = 1; i < WorkerEntity.INVENTORY_SIZE; i++) {
                 Slot slot = this.menu.getSlot(i);
                 if (slot.isActive()) {
                     drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
                 }
             }
 
-            // Tool slot label
-            graphics.drawString(this.font, Component.translatable("gui.modworkers.tool_slot"),
-                    x + 8, y + 26, 0x404040, false);
+            // Vertical separator between tool and inventory
+            graphics.fill(x + 29, y + 32, x + 30, y + 68, 0xFF555555);
+            graphics.fill(x + 30, y + 32, x + 31, y + 68, 0xFFFFFFFF);
         }
 
         // Player inventory slot backgrounds
@@ -156,6 +166,10 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.assign_job"),
                     8, 38, 0x404040, false);
+        } else if (currentTab == Tab.INVENTORY) {
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.tool_label"),
+                    8, 28, 0x404040, false);
         }
 
         // Player inventory label
