@@ -1,0 +1,133 @@
+package com.cris.modworkers.menu;
+
+import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.init.ModMenuTypes;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.SlotItemHandler;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class WorkerMenu extends AbstractContainerMenu {
+
+    public static final int DATA_JOB = 0;
+    public static final int DATA_SIZE = 1;
+
+    private final WorkerEntity worker;
+    private final ContainerData data;
+    private final List<ToggleableSlot> workerSlots = new ArrayList<>();
+
+    // Client constructor
+    public WorkerMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
+        this(containerId, playerInventory, getWorkerEntity(playerInventory, buf.readInt()),
+                new SimpleContainerData(DATA_SIZE));
+    }
+
+    // Server constructor
+    public WorkerMenu(int containerId, Inventory playerInventory, WorkerEntity worker) {
+        this(containerId, playerInventory, worker, new ContainerData() {
+            @Override
+            public int get(int index) {
+                if (index == DATA_JOB) return worker.getWorkerJob().ordinal();
+                return 0;
+            }
+            @Override
+            public void set(int index, int value) {}
+            @Override
+            public int getCount() { return DATA_SIZE; }
+        });
+    }
+
+    private WorkerMenu(int containerId, Inventory playerInventory, WorkerEntity worker, ContainerData data) {
+        super(ModMenuTypes.WORKER.get(), containerId);
+        this.worker = worker;
+        this.data = data;
+
+        // Worker inventory: slot 0 = tool slot, 1-8 = general
+        var inv = worker.getInventory();
+        for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            int col = i % 9;
+            ToggleableSlot slot = new ToggleableSlot(inv, i, 8 + col * 18, 36);
+            workerSlots.add(slot);
+            addSlot(slot);
+        }
+
+        // Player inventory
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(playerInventory, 9 + row * 9 + col,
+                        8 + col * 18, 84 + row * 18));
+            }
+        }
+
+        // Hotbar
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+        }
+
+        addDataSlots(data);
+    }
+
+    private static WorkerEntity getWorkerEntity(Inventory inv, int entityId) {
+        Entity entity = inv.player.level().getEntity(entityId);
+        if (entity instanceof WorkerEntity worker) return worker;
+        throw new IllegalStateException("No WorkerEntity with id " + entityId);
+    }
+
+    public WorkerEntity getWorker() {
+        return worker;
+    }
+
+    public int getWorkerJob() {
+        return data.get(DATA_JOB);
+    }
+
+    public void setWorkerSlotsActive(boolean active) {
+        for (ToggleableSlot slot : workerSlots) {
+            slot.setSlotActive(active);
+        }
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack result = ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+
+        if (slot.hasItem()) {
+            ItemStack slotStack = slot.getItem();
+            result = slotStack.copy();
+
+            if (index < WorkerEntity.INVENTORY_SIZE) {
+                if (!this.moveItemStackTo(slotStack, WorkerEntity.INVENTORY_SIZE, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else {
+                if (!this.moveItemStackTo(slotStack, 0, WorkerEntity.INVENTORY_SIZE, false)) {
+                    return ItemStack.EMPTY;
+                }
+            }
+
+            if (slotStack.isEmpty()) {
+                slot.set(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return worker.isAlive() && player.distanceToSqr(worker) < 64;
+    }
+}

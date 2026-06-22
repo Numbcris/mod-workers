@@ -2,6 +2,7 @@ package com.cris.modworkers.init;
 
 import com.cris.modworkers.ModWorkers;
 import com.cris.modworkers.menu.CityHeartMenu;
+import com.cris.modworkers.menu.WorkerMenu;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -16,4 +17,8 @@ public class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<CityHeartMenu>> CITY_HEART =
             MENUS.register("city_heart",
                     () -> IMenuTypeExtension.create(CityHeartMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<WorkerMenu>> WORKER =
+            MENUS.register("worker",
+                    () -> IMenuTypeExtension.create(WorkerMenu::new));
 }

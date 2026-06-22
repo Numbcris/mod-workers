@@ -5,8 +5,8 @@ import com.cris.modworkers.block.FishingBannerBlock;
 import com.cris.modworkers.blockentity.CityHeartBlockEntity;
 import com.cris.modworkers.blockentity.FishingBannerBlockEntity;
 import com.cris.modworkers.client.StorageAssignScreen;
-import com.cris.modworkers.client.WorkerJobScreen;
 import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.menu.WorkerMenu;
 import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.ChatFormatting;
@@ -128,9 +128,13 @@ public class WorkerToolItem extends Item {
             return InteractionResult.sidedSuccess(player.level().isClientSide);
         }
 
-        // Normal click = open job menu
-        if (player.level().isClientSide) {
-            Minecraft.getInstance().setScreen(new WorkerJobScreen(worker));
+        // Normal click = open worker menu (job + inventory)
+        if (!player.level().isClientSide) {
+            ((ServerPlayer) player).openMenu(
+                    new net.minecraft.world.SimpleMenuProvider(
+                            (id, inv, p) -> new WorkerMenu(id, inv, worker),
+                            worker.getCustomName() != null ? worker.getCustomName() : Component.literal("Worker")),
+                    buf -> buf.writeInt(worker.getId()));
         }
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }

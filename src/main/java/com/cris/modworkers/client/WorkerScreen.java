@@ -1,0 +1,170 @@
+package com.cris.modworkers.client;
+
+import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.menu.WorkerMenu;
+import com.cris.modworkers.network.AssignJobPayload;
+import com.cris.modworkers.worker.WorkerJob;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
+
+    private enum Tab { JOB, INVENTORY }
+    private Tab currentTab = Tab.INVENTORY;
+
+    private Button tabJob;
+    private Button tabInventory;
+
+    // Job tab buttons
+    private Button noneBtn;
+    private Button fisherBtn;
+
+    public WorkerScreen(WorkerMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.imageWidth = 176;
+        this.imageHeight = 166;
+        this.inventoryLabelY = 72;
+        this.titleLabelY = -100;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+
+        int x = this.leftPos;
+        int y = this.topPos;
+
+        // Tab buttons
+        tabJob = Button.builder(Component.translatable("gui.modworkers.tab.job"), b -> switchTab(Tab.JOB))
+                .bounds(x, y - 22, 88, 20).build();
+        tabInventory = Button.builder(Component.translatable("gui.modworkers.tab.inventory"), b -> switchTab(Tab.INVENTORY))
+                .bounds(x + 88, y - 22, 88, 20).build();
+        addRenderableWidget(tabJob);
+        addRenderableWidget(tabInventory);
+
+        // Job tab buttons
+        WorkerJob currentJob = this.menu.getWorker().getWorkerJob();
+
+        noneBtn = Button.builder(Component.translatable("gui.modworkers.job.none"), b -> assignJob(WorkerJob.NONE))
+                .bounds(x + 10, y + 48, 75, 20).build();
+        noneBtn.active = currentJob != WorkerJob.NONE;
+        noneBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.none.tooltip")));
+        addRenderableWidget(noneBtn);
+
+        fisherBtn = Button.builder(Component.translatable("gui.modworkers.job.fisher"), b -> assignJob(WorkerJob.FISHER))
+                .bounds(x + 91, y + 48, 75, 20).build();
+        fisherBtn.active = currentJob != WorkerJob.FISHER;
+        fisherBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.fisher.tooltip")));
+        addRenderableWidget(fisherBtn);
+
+        switchTab(Tab.INVENTORY);
+    }
+
+    private void switchTab(Tab tab) {
+        this.currentTab = tab;
+        boolean isJob = tab == Tab.JOB;
+        boolean isInv = tab == Tab.INVENTORY;
+
+        noneBtn.visible = isJob;
+        fisherBtn.visible = isJob;
+
+        this.menu.setWorkerSlotsActive(isInv);
+    }
+
+    private void assignJob(WorkerJob job) {
+        PacketDistributor.sendToServer(new AssignJobPayload(this.menu.getWorker().getId(), job.ordinal()));
+        this.minecraft.player.closeContainer();
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (currentTab == Tab.JOB) {
+            WorkerJob job = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
+            noneBtn.active = job != WorkerJob.NONE;
+            fisherBtn.active = job != WorkerJob.FISHER;
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        int x = this.leftPos;
+        int y = this.topPos;
+
+        // Panel background
+        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xFFC6C6C6);
+        graphics.fill(x, y, x + imageWidth - 1, y + 1, 0xFFFFFFFF);
+        graphics.fill(x, y, x + 1, y + imageHeight - 1, 0xFFFFFFFF);
+        graphics.fill(x + 1, y + imageHeight - 1, x + imageWidth, y + imageHeight, 0xFF555555);
+        graphics.fill(x + imageWidth - 1, y + 1, x + imageWidth, y + imageHeight, 0xFF555555);
+
+        if (currentTab == Tab.INVENTORY) {
+            // Worker inventory slot backgrounds
+            for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+                Slot slot = this.menu.getSlot(i);
+                if (slot.isActive()) {
+                    drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+                }
+            }
+
+            // Tool slot label
+            graphics.drawString(this.font, Component.translatable("gui.modworkers.tool_slot"),
+                    x + 8, y + 26, 0x404040, false);
+        }
+
+        // Player inventory slot backgrounds
+        int invStart = WorkerEntity.INVENTORY_SIZE;
+        for (int i = invStart; i < this.menu.slots.size(); i++) {
+            Slot slot = this.menu.getSlot(i);
+            drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+        }
+
+        // Separator
+        graphics.fill(x + 7, y + 69, x + imageWidth - 7, y + 70, 0xFF555555);
+        graphics.fill(x + 7, y + 70, x + imageWidth - 7, y + 71, 0xFFFFFFFF);
+    }
+
+    private void drawSlotBg(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + 18, y + 1, 0xFF373737);
+        g.fill(x, y, x + 1, y + 18, 0xFF373737);
+        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
+        g.fill(x + 1, y + 17, x + 18, y + 18, 0xFFFFFFFF);
+        g.fill(x + 17, y + 1, x + 18, y + 18, 0xFFFFFFFF);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        WorkerEntity worker = this.menu.getWorker();
+        Component name = worker.getCustomName() != null ? worker.getCustomName() : Component.literal("???");
+        WorkerJob job = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
+        Component jobName = Component.translatable("gui.modworkers.job." + job.getId());
+
+        // Worker name + job
+        graphics.drawString(this.font, name, 8, 6, 0x404040, false);
+        graphics.drawString(this.font,
+                Component.translatable("gui.modworkers.current_job", jobName),
+                8, 16, 0x808080, false);
+
+        if (currentTab == Tab.JOB) {
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.assign_job"),
+                    8, 38, 0x404040, false);
+        }
+
+        // Player inventory label
+        graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        this.renderTooltip(graphics, mouseX, mouseY);
+    }
+}

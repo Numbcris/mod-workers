@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -155,6 +156,19 @@ public class WorkerEntity extends PathfinderMob {
             if (!stack.isEmpty()) {
                 Containers.dropItemStack(level(), getX(), getY(), getZ(), stack);
                 inventory.setStackInSlot(i, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    // --- Tool in hand (slot 0 = equipped tool) ---
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide && level().getGameTime() % 20 == 0) {
+            ItemStack toolInSlot = inventory.getStackInSlot(0);
+            if (!ItemStack.matches(getMainHandItem(), toolInSlot)) {
+                setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());
             }
         }
     }

@@ -47,6 +47,9 @@
   "gui.modworkers.job.none.tooltip": "Remove job assignment",
   "gui.modworkers.job.fisher.tooltip": "Assign as fisher — catches fish at a Fishing Banner",
   "gui.modworkers.close": "Close",
+  "gui.modworkers.tab.job": "Job",
+  "gui.modworkers.tab.inventory": "Inventory",
+  "gui.modworkers.tool_slot": "Tool ↓        Inventory ↓",
 
   "gui.modworkers.storage_assign_title": "Assign Storage",
   "gui.modworkers.storage_for": "Storage for %s",

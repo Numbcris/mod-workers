@@ -47,6 +47,9 @@
   "gui.modworkers.job.none.tooltip": "Quitar asignación de trabajo",
   "gui.modworkers.job.fisher.tooltip": "Asignar como pescador — pesca en un Banderín de Pesca",
   "gui.modworkers.close": "Cerrar",
+  "gui.modworkers.tab.job": "Trabajo",
+  "gui.modworkers.tab.inventory": "Inventario",
+  "gui.modworkers.tool_slot": "Herramienta ↓   Inventario ↓",
 
   "gui.modworkers.storage_assign_title": "Asignar Storage",
   "gui.modworkers.storage_for": "Storage para %s",
