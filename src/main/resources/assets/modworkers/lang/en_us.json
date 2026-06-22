@@ -57,6 +57,8 @@
   "gui.modworkers.storage.input.tooltip": "Worker takes items from this storage",
   "gui.modworkers.storage.output.tooltip": "Worker deposits items into this storage",
   "gui.modworkers.storage.both.tooltip": "Worker takes from and deposits into this storage",
+  "gui.modworkers.storage.clear": "Unassign",
+  "gui.modworkers.storage.clear.tooltip": "Remove all storage assignments from this worker",
   "gui.modworkers.cancel": "Cancel",
 
   "message.modworkers.worker_info": "%s — Job: %s",
@@ -64,5 +66,6 @@
   "message.modworkers.select_worker_first": "Click a worker first to select them",
   "message.modworkers.banner_assigned": "Assigned %s to this banner",
   "message.modworkers.banner_assigned_to": "Banner already assigned to %s",
-  "message.modworkers.no_available_fisher": "No available fisher nearby"
+  "message.modworkers.no_available_fisher": "No available fisher nearby",
+  "message.modworkers.needs_fishing_rod": "%s needs a fishing rod to fish!"
 }

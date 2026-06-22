@@ -1,14 +1,18 @@
 package com.cris.modworkers.worker.ai;
 
-import com.cris.modworkers.block.FishingBannerBlock;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -17,6 +21,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -25,8 +30,10 @@ public class FishGoal extends Goal {
     private final WorkerEntity worker;
     private int fishingTimer;
     private int depositCooldown;
+    private int pullCooldown;
+    private int recheckTimer;
 
-    private enum State { IDLE, WALKING_TO_BANNER, FISHING, WALKING_TO_STORAGE, DEPOSITING }
+    private enum State { IDLE, WALKING_TO_BANNER, FISHING, WALKING_TO_STORAGE, WALKING_TO_INPUT }
     private State state = State.IDLE;
 
     public FishGoal(WorkerEntity worker) {
@@ -49,6 +56,8 @@ public class FishGoal extends Goal {
         state = State.IDLE;
         fishingTimer = 0;
         depositCooldown = 0;
+        pullCooldown = 0;
+        recheckTimer = 0;
     }
 
     @Override
@@ -63,41 +72,72 @@ public class FishGoal extends Goal {
         BlockPos bannerPos = worker.getWorkTargetPos();
         if (bannerPos == null) return;
 
-        // If inventory has items and we have output storage, prioritize depositing
+        if (depositCooldown > 0) depositCooldown--;
+        if (pullCooldown > 0) pullCooldown--;
+
+        // Priority 1: deposit if inventory has items and output storage exists
         if (worker.hasItemsInInventory() && worker.getOutputStoragePos() != null && depositCooldown <= 0) {
             handleDeposit(serverLevel);
             return;
         }
 
-        if (depositCooldown > 0) depositCooldown--;
+        // Priority 2: need a fishing rod - try to pull from input
+        ItemStack rod = findFishingRod();
+        if (rod.isEmpty()) {
+            if (worker.getInputStoragePos() != null && pullCooldown <= 0) {
+                handlePullRod(serverLevel);
+                return;
+            }
+            // No rod, no input storage — idle near banner
+            walkToBannerIfFar(bannerPos);
+            state = State.IDLE;
+            return;
+        }
 
+        // Priority 3: fish!
         switch (state) {
             case IDLE, WALKING_TO_BANNER -> {
-                double dist = worker.distanceToSqr(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5);
-                if (dist > 9.0) { // > 3 blocks
-                    state = State.WALKING_TO_BANNER;
-                    worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5, 0.6);
-                } else {
+                if (isNear(bannerPos, 9.0)) {
                     state = State.FISHING;
                     worker.getNavigation().stop();
-                    fishingTimer = 200 + worker.getRandom().nextInt(400); // 10-30 seconds
+                    fishingTimer = getRandomFishTime();
+                } else {
+                    state = State.WALKING_TO_BANNER;
+                    worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5, 0.6);
                 }
             }
             case FISHING -> {
-                // Look toward water
                 worker.getLookControl().setLookAt(
-                        bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5);
+                        bannerPos.getX() + 0.5, bannerPos.getY() - 0.5, bannerPos.getZ() + 0.5);
 
                 if (fishingTimer-- <= 0) {
-                    catchFish(serverLevel);
-                    fishingTimer = 200 + worker.getRandom().nextInt(400);
+                    catchFish(serverLevel, rod);
+                    fishingTimer = getRandomFishTime();
                 }
             }
-            case WALKING_TO_STORAGE, DEPOSITING -> handleDeposit(serverLevel);
+            default -> {
+                state = State.IDLE;
+            }
         }
     }
 
-    private void catchFish(ServerLevel serverLevel) {
+    private int getRandomFishTime() {
+        return 200 + worker.getRandom().nextInt(400);
+    }
+
+    @Nullable
+    private ItemStack findFishingRod() {
+        var inv = worker.getInventory();
+        for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            ItemStack stack = inv.getStackInSlot(i);
+            if (stack.getItem() instanceof FishingRodItem) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private void catchFish(ServerLevel serverLevel, ItemStack rod) {
         if (!worker.hasInventorySpace()) return;
 
         LootTable table = serverLevel.getServer().reloadableRegistries()
@@ -106,13 +146,21 @@ public class FishGoal extends Goal {
         LootParams params = new LootParams.Builder(serverLevel)
                 .withParameter(LootContextParams.ORIGIN, worker.position())
                 .withParameter(LootContextParams.THIS_ENTITY, worker)
-                .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
+                .withParameter(LootContextParams.TOOL, rod)
                 .create(LootContextParamSets.FISHING);
 
         List<ItemStack> loot = table.getRandomItems(params);
         for (ItemStack item : loot) {
             worker.addItemToInventory(item);
         }
+
+        // Damage the rod
+        rod.hurtAndBreak(1, serverLevel, null, item -> {});
+
+        // Visual/sound feedback
+        worker.swing(worker.getUsedItemHand());
+        serverLevel.playSound(null, worker.getX(), worker.getY(), worker.getZ(),
+                SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5f, 1.0f);
     }
 
     private void handleDeposit(ServerLevel serverLevel) {
@@ -122,29 +170,25 @@ public class FishGoal extends Goal {
             return;
         }
 
-        double dist = worker.distanceToSqr(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5);
-        if (dist > 4.0) { // > 2 blocks
+        if (!isNear(storagePos, 4.0)) {
             state = State.WALKING_TO_STORAGE;
             worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 0.6);
             return;
         }
 
-        // Close enough, deposit
-        state = State.DEPOSITING;
         worker.getNavigation().stop();
 
-        IItemHandler handler = serverLevel.getCapability(
-                Capabilities.ItemHandler.BLOCK, storagePos, null);
+        IItemHandler handler = serverLevel.getCapability(Capabilities.ItemHandler.BLOCK, storagePos, null);
         if (handler == null) {
+            depositCooldown = 200;
             state = State.IDLE;
-            depositCooldown = 200; // retry in 10 seconds
             return;
         }
 
         var inv = worker.getInventory();
         for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
             ItemStack stack = inv.getStackInSlot(i);
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty() || stack.getItem() instanceof FishingRodItem) continue;
 
             ItemStack remaining = stack.copy();
             for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
@@ -153,7 +197,55 @@ public class FishGoal extends Goal {
             inv.setStackInSlot(i, remaining);
         }
 
+        depositCooldown = 100;
         state = State.IDLE;
-        depositCooldown = 100; // 5 second cooldown before next deposit trip
+    }
+
+    private void handlePullRod(ServerLevel serverLevel) {
+        BlockPos inputPos = worker.getInputStoragePos();
+        if (inputPos == null) {
+            pullCooldown = 200;
+            state = State.IDLE;
+            return;
+        }
+
+        if (!isNear(inputPos, 4.0)) {
+            state = State.WALKING_TO_INPUT;
+            worker.getNavigation().moveTo(inputPos.getX() + 0.5, inputPos.getY(), inputPos.getZ() + 0.5, 0.6);
+            return;
+        }
+
+        worker.getNavigation().stop();
+
+        IItemHandler handler = serverLevel.getCapability(Capabilities.ItemHandler.BLOCK, inputPos, null);
+        if (handler == null) {
+            pullCooldown = 200;
+            state = State.IDLE;
+            return;
+        }
+
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.getItem() instanceof FishingRodItem) {
+                ItemStack extracted = handler.extractItem(slot, 1, false);
+                if (!extracted.isEmpty()) {
+                    worker.addItemToInventory(extracted);
+                    break;
+                }
+            }
+        }
+
+        pullCooldown = 100;
+        state = State.IDLE;
+    }
+
+    private boolean isNear(BlockPos pos, double distSq) {
+        return worker.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) <= distSq;
+    }
+
+    private void walkToBannerIfFar(BlockPos bannerPos) {
+        if (!isNear(bannerPos, 9.0)) {
+            worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY(), bannerPos.getZ() + 0.5, 0.6);
+        }
     }
 }

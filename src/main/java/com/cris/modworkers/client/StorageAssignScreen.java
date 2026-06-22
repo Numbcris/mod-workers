@@ -18,7 +18,7 @@ public class StorageAssignScreen extends Screen {
     private final Component workerName;
     private final BlockPos storagePos;
     private static final int PANEL_WIDTH = 160;
-    private static final int PANEL_HEIGHT = 100;
+    private static final int PANEL_HEIGHT = 120;
 
     public StorageAssignScreen(UUID workerUUID, Component workerName, BlockPos storagePos) {
         super(Component.translatable("gui.modworkers.storage_assign_title"));
@@ -51,8 +51,13 @@ public class StorageAssignScreen extends Screen {
         bothBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.storage.both.tooltip")));
         addRenderableWidget(bothBtn);
 
+        Button clearBtn = Button.builder(Component.translatable("gui.modworkers.storage.clear"), b -> assign(AssignStoragePayload.MODE_CLEAR))
+                .bounds(x + 30, btnY + 26, 100, 20).build();
+        clearBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.storage.clear.tooltip")));
+        addRenderableWidget(clearBtn);
+
         addRenderableWidget(Button.builder(Component.translatable("gui.modworkers.cancel"), b -> onClose())
-                .bounds(x + 40, btnY + 28, 80, 20).build());
+                .bounds(x + 40, btnY + 52, 80, 20).build());
     }
 
     private void assign(int mode) {

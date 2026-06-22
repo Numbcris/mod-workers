@@ -23,6 +23,7 @@ public record AssignStoragePayload(long workerUUIDMost, long workerUUIDLeast,
     public static final int MODE_INPUT = 0;
     public static final int MODE_OUTPUT = 1;
     public static final int MODE_BOTH = 2;
+    public static final int MODE_CLEAR = 3;
 
     public static final Type<AssignStoragePayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(ModWorkers.MODID, "assign_storage"));
@@ -64,6 +65,10 @@ public record AssignStoragePayload(long workerUUIDMost, long workerUUIDLeast,
                 case MODE_BOTH -> {
                     worker.setInputStoragePos(payload.storagePos());
                     worker.setOutputStoragePos(payload.storagePos());
+                }
+                case MODE_CLEAR -> {
+                    worker.setInputStoragePos(null);
+                    worker.setOutputStoragePos(null);
                 }
             }
         });
