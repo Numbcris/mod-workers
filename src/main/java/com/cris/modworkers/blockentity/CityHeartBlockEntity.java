@@ -13,6 +13,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -121,7 +124,7 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
         }
 
         heartLevel++;
-        setChanged();
+        syncToClient();
         return true;
     }
 
@@ -162,7 +165,7 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
 
         serverLevel.addFreshEntity(worker);
         hiredWorkers.add(worker.getUUID());
-        setChanged();
+        syncToClient();
 
         return worker;
     }
@@ -202,6 +205,27 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new CityHeartMenu(containerId, playerInventory, this);
+    }
+
+    // --- Sync to client ---
+
+    private void syncToClient() {
+        if (level != null && !level.isClientSide) {
+            setChanged();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     // --- NBT ---
