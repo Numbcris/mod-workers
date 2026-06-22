@@ -7,19 +7,32 @@
   "gui.modworkers.tab.upgrade": "Mejorar",
   "gui.modworkers.tab.hire": "Contratar",
   "gui.modworkers.tab.zones": "Zonas",
+  "gui.modworkers.tab.upgrade.tooltip": "Mejorá el Corazón para expandir su rango",
+  "gui.modworkers.tab.hire.tooltip": "Contratá nuevos trabajadores para tu ciudad",
+  "gui.modworkers.tab.zones.tooltip": "Gestión de zonas — próximamente",
+
   "gui.modworkers.city_heart_title": "Corazón de la Ciudad",
-  "gui.modworkers.upgrade": "Confirmar",
-  "gui.modworkers.hire": "Contratar",
   "gui.modworkers.level": "Nivel: %d / %d",
   "gui.modworkers.next_level_requires": "Siguiente nivel requiere:",
-  "gui.modworkers.required": "Materiales requeridos:",
+  "gui.modworkers.deposit_hint": "Poné los materiales en los slots, después confirmá",
+  "gui.modworkers.upgrade": "Confirmar",
+  "gui.modworkers.upgrade.tooltip": "Consumir los materiales depositados para mejorar",
+  "gui.modworkers.upgrading": "Mejorando...",
   "gui.modworkers.max_level": "¡Nivel máximo alcanzado!",
+
+  "gui.modworkers.hire": "Contratar",
+  "gui.modworkers.hire.tooltip": "Gastá niveles de XP para contratar este trabajador",
   "gui.modworkers.hire_info": "Trabajadores contratados: %d",
   "gui.modworkers.hire_cost": "Costo: %d niveles de XP",
+  "gui.modworkers.hire_cost_creative": "Costo: Gratis (Modo Creativo)",
   "gui.modworkers.name_label": "Nombre:",
   "gui.modworkers.name_field": "Nombre del trabajador",
   "gui.modworkers.name_hint": "Escribí el nombre...",
-  "gui.modworkers.zones_placeholder": "Zonas - Próximamente",
+  "gui.modworkers.hired_success": "¡%s contratado!",
+  "gui.modworkers.error.no_name": "¡Escribí un nombre primero!",
 
-  "message.modworkers.worker_info": "%s - Trabajo: %s"
+  "gui.modworkers.zones_placeholder": "Zonas",
+  "gui.modworkers.zones_desc": "Disponible en una futura actualización",
+
+  "message.modworkers.worker_info": "%s — Trabajo: %s"
 }

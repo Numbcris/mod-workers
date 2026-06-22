@@ -136,6 +136,7 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public boolean canPlayerAffordHire(Player player) {
+        if (player.getAbilities().instabuild) return true;
         return player.experienceLevel >= getHiringCostLevels();
     }
 
@@ -145,7 +146,9 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
         if (!canPlayerAffordHire(player)) return null;
 
         int cost = getHiringCostLevels();
-        player.giveExperienceLevels(-cost);
+        if (!player.getAbilities().instabuild) {
+            player.giveExperienceLevels(-cost);
+        }
 
         WorkerEntity worker = ModEntities.WORKER.get().create(serverLevel);
         if (worker == null) return null;

@@ -5,22 +5,19 @@ import com.cris.modworkers.menu.CityHeartMenu;
 import com.cris.modworkers.network.HireWorkerPayload;
 import com.cris.modworkers.worker.WorkerJob;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
-
-    private static final ResourceLocation INVENTORY_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
 
     private enum Tab { UPGRADE, HIRE, ZONES }
     private Tab currentTab = Tab.UPGRADE;
@@ -32,12 +29,16 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
     private Button tabHire;
     private Button tabZones;
 
+    private Component statusMessage = Component.empty();
+    private int statusTimer = 0;
+    private boolean statusIsError = false;
+
     public CityHeartScreen(CityHeartMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 166;
-        this.inventoryLabelY = this.imageHeight - 94;
-        this.titleLabelY = -100; // hide default title
+        this.imageHeight = 190;
+        this.inventoryLabelY = 96;
+        this.titleLabelY = -100;
     }
 
     @Override
@@ -47,27 +48,34 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         int x = this.leftPos;
         int y = this.topPos;
 
-        // Tab buttons along the top
+        // --- Tab buttons ---
         tabUpgrade = Button.builder(Component.translatable("gui.modworkers.tab.upgrade"), b -> switchTab(Tab.UPGRADE))
                 .bounds(x, y - 22, 58, 20).build();
+        tabUpgrade.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.tab.upgrade.tooltip")));
+
         tabHire = Button.builder(Component.translatable("gui.modworkers.tab.hire"), b -> switchTab(Tab.HIRE))
                 .bounds(x + 59, y - 22, 58, 20).build();
+        tabHire.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.tab.hire.tooltip")));
+
         tabZones = Button.builder(Component.translatable("gui.modworkers.tab.zones"), b -> {})
                 .bounds(x + 118, y - 22, 58, 20).build();
         tabZones.active = false;
+        tabZones.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.tab.zones.tooltip")));
 
         addRenderableWidget(tabUpgrade);
         addRenderableWidget(tabHire);
         addRenderableWidget(tabZones);
 
-        // Upgrade tab: confirm button
+        // --- Upgrade tab ---
         upgradeButton = Button.builder(Component.translatable("gui.modworkers.upgrade"), b -> {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, CityHeartMenu.BTN_UPGRADE);
-        }).bounds(x + 108, y + 56, 60, 18).build();
+            setStatus(Component.translatable("gui.modworkers.upgrading"), false);
+        }).bounds(x + 108, y + 68, 60, 18).build();
+        upgradeButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.upgrade.tooltip")));
         addRenderableWidget(upgradeButton);
 
-        // Hire tab: name field + hire button
-        nameField = new EditBox(this.font, x + 30, y + 36, 116, 16,
+        // --- Hire tab ---
+        nameField = new EditBox(this.font, x + 8, y + 44, 158, 16,
                 Component.translatable("gui.modworkers.name_field"));
         nameField.setMaxLength(32);
         nameField.setHint(Component.translatable("gui.modworkers.name_hint"));
@@ -76,19 +84,29 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
 
         hireButton = Button.builder(Component.translatable("gui.modworkers.hire"), b -> {
             String name = nameField.getValue().trim();
-            if (!name.isEmpty()) {
-                PacketDistributor.sendToServer(new HireWorkerPayload(
-                        this.menu.getBlockEntity().getBlockPos(),
-                        name,
-                        WorkerJob.NONE.ordinal()
-                ));
-                nameField.setValue("");
+            if (name.isEmpty()) {
+                setStatus(Component.translatable("gui.modworkers.error.no_name"), true);
+                return;
             }
-        }).bounds(x + 52, y + 58, 72, 20).build();
+            PacketDistributor.sendToServer(new HireWorkerPayload(
+                    this.menu.getBlockEntity().getBlockPos(),
+                    name,
+                    WorkerJob.NONE.ordinal()
+            ));
+            setStatus(Component.translatable("gui.modworkers.hired_success", name), false);
+            nameField.setValue("");
+        }).bounds(x + 40, y + 66, 96, 20).build();
         hireButton.visible = false;
+        hireButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.hire.tooltip")));
         addRenderableWidget(hireButton);
 
         switchTab(Tab.UPGRADE);
+    }
+
+    private void setStatus(Component message, boolean isError) {
+        this.statusMessage = message;
+        this.statusIsError = isError;
+        this.statusTimer = 60;
     }
 
     private void switchTab(Tab tab) {
@@ -110,7 +128,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (nameField != null && nameField.isVisible() && nameField.isFocused()) {
-            if (keyCode == 256) { // Escape
+            if (keyCode == 256) {
                 this.minecraft.player.closeContainer();
                 return true;
             }
@@ -120,14 +138,20 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
     }
 
     @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (statusTimer > 0) statusTimer--;
+        upgradeButton.active = this.menu.getBlockEntity().canUpgrade();
+    }
+
+    @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int x = this.leftPos;
         int y = this.topPos;
 
-        // Main panel background (Minecraft-style 3D panel)
         drawPanel(graphics, x, y, imageWidth, imageHeight);
 
-        // Draw slot backgrounds for active deposit slots
+        // Deposit slot backgrounds (only on upgrade tab)
         if (currentTab == Tab.UPGRADE) {
             for (int i = 0; i < CityHeartBlockEntity.DEPOSIT_SLOTS; i++) {
                 Slot slot = this.menu.getSlot(i);
@@ -137,24 +161,24 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
             }
         }
 
-        // Draw player inventory slot backgrounds
+        // Player inventory slot backgrounds
         int invStart = CityHeartBlockEntity.DEPOSIT_SLOTS;
         for (int i = invStart; i < this.menu.slots.size(); i++) {
             Slot slot = this.menu.getSlot(i);
             drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
         }
+
+        // Separator line above player inventory
+        graphics.fill(x + 7, y + 93, x + imageWidth - 7, y + 94, 0xFF555555);
+        graphics.fill(x + 7, y + 94, x + imageWidth - 7, y + 95, 0xFFFFFFFF);
     }
 
     private void drawPanel(GuiGraphics g, int x, int y, int w, int h) {
-        // Fill
         g.fill(x, y, x + w, y + h, 0xFFC6C6C6);
-        // Top highlight
         g.fill(x, y, x + w - 1, y + 1, 0xFFFFFFFF);
         g.fill(x, y, x + 1, y + h - 1, 0xFFFFFFFF);
-        // Bottom shadow
         g.fill(x + 1, y + h - 1, x + w, y + h, 0xFF555555);
         g.fill(x + w - 1, y + 1, x + w, y + h, 0xFF555555);
-        // Inner border
         g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFFDBDBDB);
         g.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFFDBDBDB);
         g.fill(x + 2, y + h - 2, x + w - 1, y + h - 1, 0xFF8B8B8B);
@@ -162,65 +186,72 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
     }
 
     private void drawSlotBg(GuiGraphics g, int x, int y) {
-        // Sunken slot (dark top-left, light bottom-right)
-        g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
-        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF373737);
+        g.fill(x, y, x + 18, y + 1, 0xFF373737);
+        g.fill(x, y, x + 1, y + 18, 0xFF373737);
         g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
-        // Inner dark
-        g.fill(x, y, x + 17, y + 1, 0xFF373737);
-        g.fill(x, y, x + 1, y + 17, 0xFF373737);
-        // Inner fill
-        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
+        g.fill(x + 1, y + 17, x + 18, y + 18, 0xFFFFFFFF);
+        g.fill(x + 17, y + 1, x + 18, y + 18, 0xFFFFFFFF);
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         CityHeartBlockEntity be = this.menu.getBlockEntity();
 
-        // Separator line above player inventory
-        graphics.fill(7, imageHeight - 96, imageWidth - 7, imageHeight - 95, 0xFF555555);
-
         switch (currentTab) {
             case UPGRADE -> renderUpgradeTab(graphics, be);
             case HIRE -> renderHireTab(graphics, be);
-            case ZONES -> graphics.drawString(this.font,
-                    Component.translatable("gui.modworkers.zones_placeholder"),
-                    8, 8, 0x808080, false);
+            case ZONES -> {
+                graphics.drawString(this.font,
+                        Component.translatable("gui.modworkers.zones_placeholder"),
+                        8, 8, 0x808080, false);
+                graphics.drawString(this.font,
+                        Component.translatable("gui.modworkers.zones_desc"),
+                        8, 22, 0x808080, false);
+            }
         }
 
         // Player inventory label
         graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
+
+        // Status message
+        if (statusTimer > 0 && !statusMessage.getString().isEmpty()) {
+            int color = statusIsError ? 0xFF5555 : 0x55FF55;
+            int textWidth = this.font.width(statusMessage);
+            graphics.drawString(this.font, statusMessage,
+                    (imageWidth - textWidth) / 2, 84, color, false);
+        }
     }
 
     private void renderUpgradeTab(GuiGraphics graphics, CityHeartBlockEntity be) {
-        // Title
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.city_heart_title"),
                 8, 6, 0x404040, false);
 
-        // Level
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.level", be.getHeartLevel(), CityHeartBlockEntity.MAX_LEVEL),
                 8, 18, 0x404040, false);
 
         if (be.canUpgrade()) {
-            // Required materials label
             graphics.drawString(this.font,
-                    Component.translatable("gui.modworkers.next_level_requires"),
-                    8, 48, 0x404040, false);
+                    Component.translatable("gui.modworkers.deposit_hint"),
+                    8, 70, 0x606060, false);
 
-            // Show required materials as item icons with counts
             var req = be.getRequiredMaterials();
             int iconX = 8;
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.next_level_requires"),
+                    iconX, 78, 0x404040, false);
+
+            // Material icons next to the text
             for (ItemStack stack : req.items()) {
-                graphics.renderItem(stack, iconX, 58);
-                graphics.renderItemDecorations(this.font, stack, iconX, 58);
+                graphics.renderItem(stack, iconX, 88);
+                graphics.renderItemDecorations(this.font, stack, iconX, 88);
                 iconX += 20;
             }
         } else {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.max_level"),
-                    8, 48, 0x206020, false);
+                    8, 70, 0x206020, false);
         }
     }
 
@@ -232,14 +263,21 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
                 Component.translatable("gui.modworkers.hire_info", hired),
                 8, 6, 0x404040, false);
 
-        graphics.drawString(this.font,
-                Component.translatable("gui.modworkers.hire_cost", cost),
-                8, 18, 0x404040, false);
+        boolean isCreative = this.minecraft.player.getAbilities().instabuild;
+        if (isCreative) {
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.hire_cost_creative"),
+                    8, 18, 0x206020, false);
+        } else {
+            int costColor = this.minecraft.player.experienceLevel >= cost ? 0x404040 : 0xAA0000;
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.hire_cost", cost),
+                    8, 18, costColor, false);
+        }
 
-        // Label above the name field
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.name_label"),
-                8, 28, 0x404040, false);
+                8, 35, 0x404040, false);
     }
 
     @Override

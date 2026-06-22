@@ -38,24 +38,24 @@ public class CityHeartMenu extends AbstractContainerMenu {
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 4; col++) {
                 ToggleableSlot slot = new ToggleableSlot(handler, row * 4 + col,
-                        62 + col * 18, 26 + row * 18);
+                        62 + col * 18, 30 + row * 18);
                 depositSlotList.add(slot);
                 addSlot(slot);
             }
         }
 
-        // Player inventory (3 rows)
+        // Player inventory (3 rows) — pushed down for taller content area
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(playerInventory, 9 + row * 9 + col,
-                        8 + col * 18, 84 + row * 18));
+                        8 + col * 18, 108 + row * 18));
             }
         }
 
         // Hotbar
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(playerInventory, col,
-                    8 + col * 18, 142));
+                    8 + col * 18, 166));
         }
     }
 
