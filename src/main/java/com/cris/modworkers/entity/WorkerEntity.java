@@ -258,6 +258,13 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        // Dismount before saving so position is saved correctly
+        if (isPassenger()) {
+            stopRiding();
+            if (workTargetPos != null) {
+                setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
+            }
+        }
         tag.putInt("WorkerJob", getWorkerJob().ordinal());
         tag.put("WorkerInventory", inventory.serializeNBT(registryAccess()));
         saveBlockPos(tag, "Home", homeHeartPos);

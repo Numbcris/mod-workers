@@ -25,8 +25,6 @@ public class ModEntities {
             ENTITIES.register("seat",
                     () -> EntityType.Builder.<SeatEntity>of(SeatEntity::new, MobCategory.MISC)
                             .sized(0.01f, 0.01f)
-                            .noSummon()
-                            .noSave()
                             .clientTrackingRange(1)
                             .build(ModWorkers.MODID + ":seat"));
 }
