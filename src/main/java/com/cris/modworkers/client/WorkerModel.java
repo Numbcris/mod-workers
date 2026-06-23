@@ -14,6 +14,12 @@ public class WorkerModel extends HumanoidModel<WorkerEntity> {
     }
 
     @Override
+    public void prepareMobModel(WorkerEntity entity, float limbSwing, float limbSwingAmount, float partialTick) {
+        super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
+        this.attackTime = entity.getAttackAnim(partialTick);
+    }
+
+    @Override
     public void setupAnim(WorkerEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         this.young = false;
