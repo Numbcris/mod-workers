@@ -1,6 +1,7 @@
 package com.cris.modworkers.client;
 
 import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -26,16 +27,15 @@ public class WorkerModel extends HumanoidModel<WorkerEntity> {
         this.young = false;
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        // Custom fishing pose: right arm holds rod forward with a gentle bob
-        if (entity.isFishing() || (entity.getWorkerJob() == com.cris.modworkers.worker.WorkerJob.FISHER && entity.isPassenger())) {
-            float bob = Mth.sin(ageInTicks * 0.05f) * 0.05f;
-            // Right arm: extended forward and slightly down (like holding a rod)
-            this.rightArm.xRot = -0.8f + bob;
-            this.rightArm.yRot = -0.2f;
+        // ALWAYS extend right arm forward for fishers who are passengers (seated on banner)
+        if (entity.getWorkerJob() == WorkerJob.FISHER && entity.isPassenger()) {
+            // Right arm: extended forward holding rod, gentle bob up/down
+            this.rightArm.xRot = -1.3f + Mth.sin(ageInTicks * 0.08f) * 0.15f;
+            this.rightArm.yRot = -0.3f;
             this.rightArm.zRot = 0.0f;
-            // Left arm: relaxed on lap
-            this.leftArm.xRot = -0.5f;
-            this.leftArm.yRot = 0.2f;
+            // Left arm: resting on lap
+            this.leftArm.xRot = -0.9f;
+            this.leftArm.yRot = 0.3f;
             this.leftArm.zRot = 0.0f;
         }
     }
@@ -51,14 +51,14 @@ public class WorkerModel extends HumanoidModel<WorkerEntity> {
                         .addBox(-5.0f, -10.0f, -5.0f, 10.0f, 10.0f, 10.0f),
                 PartPose.ZERO);
 
-        // Nose: villager signature feature (child of head)
+        // Nose: villager signature feature
         head.addOrReplaceChild("nose",
                 CubeListBuilder.create()
                         .texOffs(24, 0)
                         .addBox(-1.0f, -3.0f, -6.0f, 2.0f, 4.0f, 2.0f),
                 PartPose.ZERO);
 
-        // Empty hat (required by HumanoidModel but we don't use it)
+        // Empty hat
         root.addOrReplaceChild("hat",
                 CubeListBuilder.create(),
                 PartPose.ZERO);

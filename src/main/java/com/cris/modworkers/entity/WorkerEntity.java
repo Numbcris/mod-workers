@@ -189,7 +189,6 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        // Stop riding on load — SeatEntity doesn't persist
         stopRiding();
         setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
         if (tag.contains("WorkerInventory")) {
@@ -199,6 +198,11 @@ public class WorkerEntity extends PathfinderMob {
         workTargetPos = loadBlockPos(tag, "WorkTarget");
         inputStoragePos = loadBlockPos(tag, "InputStorage");
         outputStoragePos = loadBlockPos(tag, "OutputStorage");
+
+        // Move above banner to avoid suffocation on reload
+        if (workTargetPos != null) {
+            setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
+        }
     }
 
     // --- Tool in hand (slot 0 = equipped tool) ---

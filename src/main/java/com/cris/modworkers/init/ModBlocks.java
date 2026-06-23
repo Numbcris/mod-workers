@@ -24,5 +24,7 @@ public class ModBlocks {
             () -> new FishingBannerBlock(BlockBehaviour.Properties.of()
                     .strength(1.0f)
                     .sound(SoundType.WOOD)
-                    .noOcclusion()));
+                    .noOcclusion()
+                    .isSuffocating((s, l, p) -> false)
+                    .isValidSpawn((s, l, p, e) -> false)));
 }
