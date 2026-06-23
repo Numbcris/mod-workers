@@ -38,6 +38,7 @@ import java.util.UUID;
 public class WorkerToolItem extends Item {
 
     private static final Map<UUID, UUID> selectedWorkers = new HashMap<>();
+    private static final Map<UUID, Component> selectedWorkerNames = new HashMap<>();
 
     public WorkerToolItem(Properties properties) {
         super(properties);
@@ -48,8 +49,14 @@ public class WorkerToolItem extends Item {
         return selectedWorkers.get(player.getUUID());
     }
 
-    public static void selectWorker(Player player, UUID workerUUID) {
+    public static void selectWorker(Player player, UUID workerUUID, Component name) {
         selectedWorkers.put(player.getUUID(), workerUUID);
+        selectedWorkerNames.put(player.getUUID(), name);
+    }
+
+    @Nullable
+    public static Component getSelectedWorkerName(Player player) {
+        return selectedWorkerNames.getOrDefault(player.getUUID(), Component.literal("Worker"));
     }
 
     public static void clearSelection(Player player) {
@@ -91,11 +98,7 @@ public class WorkerToolItem extends Item {
             UUID selectedUUID = getSelectedWorker(player);
             if (selectedUUID != null) {
                 if (level.isClientSide) {
-                    Entity entity = findEntityByUUID(level, player, selectedUUID);
-                    Component workerName = Component.literal("Worker");
-                    if (entity instanceof WorkerEntity w && w.getCustomName() != null) {
-                        workerName = w.getCustomName();
-                    }
+                    Component workerName = getSelectedWorkerName(player);
                     Minecraft.getInstance().setScreen(new StorageAssignScreen(
                             selectedUUID, workerName, context.getClickedPos()));
                 }
@@ -118,9 +121,9 @@ public class WorkerToolItem extends Item {
 
         // Shift+click = select worker for storage assignment
         if (player.isShiftKeyDown()) {
-            if (!player.level().isClientSide) {
-                selectWorker(player, worker.getUUID());
+            {
                 Component name = worker.getCustomName() != null ? worker.getCustomName() : Component.literal("???");
+                selectWorker(player, worker.getUUID(), name);
                 player.displayClientMessage(
                         Component.translatable("message.modworkers.worker_selected", name)
                                 .withStyle(ChatFormatting.GREEN), false);

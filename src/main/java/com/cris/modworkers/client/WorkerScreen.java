@@ -27,6 +27,9 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
     private Button noneBtn;
     private Button fisherBtn;
     private Button loggerBtn;
+    private Button foresterBtn;
+    private Button farmerBtn;
+    private Button minerBtn;
 
     public WorkerScreen(WorkerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -54,23 +57,40 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         // Job tab buttons
         WorkerJob currentJob = this.menu.getWorker().getWorkerJob();
 
+        int btnW = 50;
+        int gap = 3;
+        int row1Y = y + 48;
+        int row2Y = y + 70;
+
         noneBtn = Button.builder(Component.translatable("gui.modworkers.job.none"), b -> assignJob(WorkerJob.NONE))
-                .bounds(x + 10, y + 48, 50, 20).build();
-        noneBtn.active = currentJob != WorkerJob.NONE;
+                .bounds(x + 10, row1Y, btnW, 18).build();
         noneBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.none.tooltip")));
         addRenderableWidget(noneBtn);
 
         fisherBtn = Button.builder(Component.translatable("gui.modworkers.job.fisher"), b -> assignJob(WorkerJob.FISHER))
-                .bounds(x + 63, y + 48, 50, 20).build();
-        fisherBtn.active = currentJob != WorkerJob.FISHER;
+                .bounds(x + 10 + btnW + gap, row1Y, btnW, 18).build();
         fisherBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.fisher.tooltip")));
         addRenderableWidget(fisherBtn);
 
         loggerBtn = Button.builder(Component.translatable("gui.modworkers.job.logger"), b -> assignJob(WorkerJob.LOGGER))
-                .bounds(x + 116, y + 48, 50, 20).build();
-        loggerBtn.active = currentJob != WorkerJob.LOGGER;
+                .bounds(x + 10 + (btnW + gap) * 2, row1Y, btnW, 18).build();
         loggerBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.logger.tooltip")));
         addRenderableWidget(loggerBtn);
+
+        foresterBtn = Button.builder(Component.translatable("gui.modworkers.job.forester"), b -> assignJob(WorkerJob.FORESTER))
+                .bounds(x + 10, row2Y, btnW, 18).build();
+        foresterBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.forester.tooltip")));
+        addRenderableWidget(foresterBtn);
+
+        farmerBtn = Button.builder(Component.translatable("gui.modworkers.job.farmer"), b -> assignJob(WorkerJob.FARMER))
+                .bounds(x + 10 + btnW + gap, row2Y, btnW, 18).build();
+        farmerBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.farmer.tooltip")));
+        addRenderableWidget(farmerBtn);
+
+        minerBtn = Button.builder(Component.translatable("gui.modworkers.job.miner"), b -> assignJob(WorkerJob.MINER))
+                .bounds(x + 10 + (btnW + gap) * 2, row2Y, btnW, 18).build();
+        minerBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.miner.tooltip")));
+        addRenderableWidget(minerBtn);
 
         switchTab(Tab.INVENTORY);
     }
@@ -83,6 +103,9 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         noneBtn.visible = isJob;
         fisherBtn.visible = isJob;
         loggerBtn.visible = isJob;
+        foresterBtn.visible = isJob;
+        farmerBtn.visible = isJob;
+        minerBtn.visible = isJob;
 
         this.menu.setWorkerSlotsActive(isInv);
     }
@@ -100,6 +123,9 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             noneBtn.active = job != WorkerJob.NONE;
             fisherBtn.active = job != WorkerJob.FISHER;
             loggerBtn.active = job != WorkerJob.LOGGER;
+            foresterBtn.active = job != WorkerJob.FORESTER;
+            farmerBtn.active = job != WorkerJob.FARMER;
+            minerBtn.active = job != WorkerJob.MINER;
         }
     }
 

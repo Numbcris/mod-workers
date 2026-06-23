@@ -59,9 +59,11 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
                 .bounds(x + 59, y - 22, 58, 20).build();
         tabHire.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.tab.hire.tooltip")));
 
-        tabZones = Button.builder(Component.translatable("gui.modworkers.tab.zones"), b -> {})
-                .bounds(x + 118, y - 22, 58, 20).build();
-        tabZones.active = false;
+        tabZones = Button.builder(Component.translatable("gui.modworkers.tab.zones"), b -> {
+            CityHeartBlockEntity heart = this.menu.getBlockEntity();
+            this.minecraft.setScreen(new PanoramicViewScreen(
+                    heart.getBlockPos(), heart.getChunkRadius(), heart.getHeartLevel()));
+        }).bounds(x + 118, y - 22, 58, 20).build();
         tabZones.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.tab.zones.tooltip")));
 
         addRenderableWidget(tabUpgrade);
@@ -215,12 +217,6 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
             case UPGRADE -> renderUpgradeTab(graphics);
             case HIRE -> renderHireTab(graphics);
             case ZONES -> {
-                graphics.drawString(this.font,
-                        Component.translatable("gui.modworkers.zones_placeholder"),
-                        8, 8, 0x808080, false);
-                graphics.drawString(this.font,
-                        Component.translatable("gui.modworkers.zones_desc"),
-                        8, 22, 0x808080, false);
             }
         }
 

@@ -48,13 +48,15 @@ public class RangeRenderer {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack poseStack = event.getPoseStack();
 
-        // Calculate range bounds: blocks from heart center, same as enforceRange
-        int halfRange = chunkRadius * 16 / 2;
+        // Calculate range bounds aligned to chunk boundaries
+        int heartChunkX = heartPos.getX() >> 4;
+        int heartChunkZ = heartPos.getZ() >> 4;
+        int half = chunkRadius / 2;
 
-        double minX = heartPos.getX() + 0.5 - halfRange;
-        double minZ = heartPos.getZ() + 0.5 - halfRange;
-        double maxX = heartPos.getX() + 0.5 + halfRange;
-        double maxZ = heartPos.getZ() + 0.5 + halfRange;
+        double minX = (heartChunkX - half) * 16;
+        double minZ = (heartChunkZ - half) * 16;
+        double maxX = (heartChunkX + half + 1) * 16;
+        double maxZ = (heartChunkZ + half + 1) * 16;
         double minY = heartPos.getY() - 4;
         double maxY = heartPos.getY() + 20;
 

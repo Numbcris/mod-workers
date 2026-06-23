@@ -18,6 +18,10 @@ public enum WorkerJob {
         return id;
     }
 
+    public boolean usesArea() {
+        return this == LOGGER || this == FORESTER || this == MINER || this == FARMER;
+    }
+
     public static WorkerJob fromOrdinal(int ordinal) {
         WorkerJob[] values = values();
         if (ordinal >= 0 && ordinal < values.length) {

@@ -2,7 +2,9 @@ package com.cris.modworkers.entity;
 
 import com.cris.modworkers.worker.WorkerJob;
 import com.cris.modworkers.worker.ai.FishGoal;
+import com.cris.modworkers.worker.ai.ForestGoal;
 import com.cris.modworkers.worker.ai.LogGoal;
+import com.cris.modworkers.worker.ai.RestAtBaseGoal;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -25,13 +27,14 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
+import java.util.HashSet;
+import java.util.Set;
 
 public class WorkerEntity extends PathfinderMob {
 
@@ -40,6 +43,10 @@ public class WorkerEntity extends PathfinderMob {
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_FISHING =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_OUTPUT_STORAGE =
+            SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_INPUT_STORAGE =
+            SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
     public static final int INVENTORY_SIZE = 9;
 
@@ -47,6 +54,11 @@ public class WorkerEntity extends PathfinderMob {
     @Nullable private BlockPos workTargetPos;
     @Nullable private BlockPos inputStoragePos;
     @Nullable private BlockPos outputStoragePos;
+
+    private final Set<Long> workArea = new HashSet<>();
+    private int areaColorIndex = 0;
+    private boolean resting = false;
+    private boolean areaCleanedUp = false;
 
     private final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SIZE);
 
@@ -67,7 +79,8 @@ public class WorkerEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FishGoal(this));
         this.goalSelector.addGoal(2, new LogGoal(this));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        this.goalSelector.addGoal(3, new ForestGoal(this));
+        this.goalSelector.addGoal(5, new RestAtBaseGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -77,6 +90,8 @@ public class WorkerEntity extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(DATA_JOB, WorkerJob.NONE.ordinal());
         builder.define(DATA_FISHING, false);
+        builder.define(DATA_OUTPUT_STORAGE, java.util.Optional.empty());
+        builder.define(DATA_INPUT_STORAGE, java.util.Optional.empty());
     }
 
     public boolean isFishing() {
@@ -124,6 +139,12 @@ public class WorkerEntity extends PathfinderMob {
 
     public void setInputStoragePos(@Nullable BlockPos pos) {
         this.inputStoragePos = pos;
+        this.entityData.set(DATA_INPUT_STORAGE, java.util.Optional.ofNullable(pos));
+    }
+
+    @Nullable
+    public BlockPos getInputStoragePosClient() {
+        return this.entityData.get(DATA_INPUT_STORAGE).orElse(null);
     }
 
     @Nullable
@@ -131,8 +152,92 @@ public class WorkerEntity extends PathfinderMob {
         return outputStoragePos;
     }
 
+    @Nullable
+    public BlockPos getOutputStoragePosClient() {
+        return this.entityData.get(DATA_OUTPUT_STORAGE).orElse(null);
+    }
+
     public void setOutputStoragePos(@Nullable BlockPos pos) {
         this.outputStoragePos = pos;
+        this.entityData.set(DATA_OUTPUT_STORAGE, java.util.Optional.ofNullable(pos));
+    }
+
+    // --- Work Area ---
+
+    public Set<Long> getWorkArea() {
+        return workArea;
+    }
+
+    public boolean hasWorkArea() {
+        return !workArea.isEmpty();
+    }
+
+    public boolean isInWorkArea(int x, int z) {
+        if (workArea.isEmpty()) return true;
+        return workArea.contains(encodeColumn(x, z));
+    }
+
+    public void addAreaCell(long cell) {
+        workArea.add(cell);
+    }
+
+    public void removeAreaCell(long cell) {
+        workArea.remove(cell);
+    }
+
+    public void clearWorkArea() {
+        workArea.clear();
+    }
+
+    public BlockPos getRestPosition() {
+        BlockPos target = outputStoragePos != null ? outputStoragePos
+                : (inputStoragePos != null ? inputStoragePos : homeHeartPos);
+        if (target == null) return blockPosition();
+
+        int[][] offsets = {{1,0}, {-1,0}, {0,1}, {0,-1}, {1,1}, {-1,1}, {-1,-1}, {1,-1}};
+        int slot = (getUUID().hashCode() & 0x7);
+        int[] off = offsets[slot];
+        return target.offset(off[0], 0, off[1]);
+    }
+
+    public boolean isResting() {
+        return resting;
+    }
+
+    public void startResting() {
+        if (resting) return;
+        getNavigation().stop();
+        resting = true;
+
+        BlockPos target = outputStoragePos != null ? outputStoragePos
+                : (inputStoragePos != null ? inputStoragePos : homeHeartPos);
+        if (target != null) {
+            getLookControl().setLookAt(target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5);
+        }
+    }
+
+    public void stopResting() {
+        resting = false;
+    }
+
+    public int getAreaColorIndex() {
+        return areaColorIndex;
+    }
+
+    public void setAreaColorIndex(int index) {
+        this.areaColorIndex = index;
+    }
+
+    public static long encodeColumn(int x, int z) {
+        return ((long) x & 0xFFFFFFFFL) | (((long) z & 0xFFFFFFFFL) << 32);
+    }
+
+    public static int decodeColumnX(long encoded) {
+        return (int) encoded;
+    }
+
+    public static int decodeColumnZ(long encoded) {
+        return (int) (encoded >> 32);
     }
 
     // --- Inventory ---
@@ -191,6 +296,12 @@ public class WorkerEntity extends PathfinderMob {
     }
 
     @Override
+    public void push(net.minecraft.world.entity.Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.item.ItemEntity) return;
+        super.push(entity);
+    }
+
+    @Override
     public boolean isBaby() {
         return false;
     }
@@ -209,6 +320,7 @@ public class WorkerEntity extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         stopRiding();
+        getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.25);
         setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
         if (tag.contains("WorkerInventory")) {
             inventory.deserializeNBT(registryAccess(), tag.getCompound("WorkerInventory"));
@@ -217,12 +329,22 @@ public class WorkerEntity extends PathfinderMob {
         workTargetPos = loadBlockPos(tag, "WorkTarget");
         inputStoragePos = loadBlockPos(tag, "InputStorage");
         outputStoragePos = loadBlockPos(tag, "OutputStorage");
+        this.entityData.set(DATA_OUTPUT_STORAGE, java.util.Optional.ofNullable(outputStoragePos));
+        this.entityData.set(DATA_INPUT_STORAGE, java.util.Optional.ofNullable(inputStoragePos));
+
+        workArea.clear();
+        if (tag.contains("WorkArea")) {
+            for (long cell : tag.getLongArray("WorkArea")) {
+                workArea.add(cell);
+            }
+        }
+        areaColorIndex = tag.getInt("AreaColorIndex");
 
         if (workTargetPos != null) {
             setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
         }
-        LOGGER.info("Worker {} loaded at {},{},{} job={} workTarget={} outputStorage={} inputStorage={}",
-                getCustomName(), getX(), getY(), getZ(), getWorkerJob(), workTargetPos, outputStoragePos, inputStoragePos);
+        LOGGER.info("Worker {} loaded at {},{},{} job={} home={} workTarget={} outputStorage={} inputStorage={} areaSize={}",
+                getCustomName(), getX(), getY(), getZ(), getWorkerJob(), homeHeartPos, workTargetPos, outputStoragePos, inputStoragePos, workArea.size());
     }
 
     // --- Tool in hand (slot 0 = equipped tool) ---
@@ -231,40 +353,80 @@ public class WorkerEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (!level().isClientSide) {
+            if (!areaCleanedUp && !workArea.isEmpty() && level() instanceof ServerLevel sl) {
+                if (homeHeartPos == null) {
+                    LOGGER.info("Worker {} clearing ALL area cells — no homeHeartPos", getCustomName());
+                    workArea.clear();
+                    areaCleanedUp = true;
+                } else {
+                    var be = sl.getBlockEntity(homeHeartPos);
+                    if (be instanceof com.cris.modworkers.blockentity.CityHeartBlockEntity heart) {
+                        int before = workArea.size();
+                        workArea.removeIf(cell -> !heart.isBlockInRange(decodeColumnX(cell), decodeColumnZ(cell)));
+                        LOGGER.info("Worker {} area cleaned: {} -> {} cells (range {},{} to {},{})",
+                                getCustomName(), before, workArea.size(),
+                                heart.getRangeMinX(), heart.getRangeMinZ(),
+                                heart.getRangeMaxX(), heart.getRangeMaxZ());
+                        areaCleanedUp = true;
+                    }
+                }
+            }
+
             ItemStack toolInSlot = inventory.getStackInSlot(0);
             if (!ItemStack.matches(getMainHandItem(), toolInSlot)) {
                 setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());
             }
-            // Force worker to stay within City Heart range
+
+            if (resting) {
+                getNavigation().stop();
+                if (level() instanceof ServerLevel sl && sl.getGameTime() % 40 == 0) {
+                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                            getX(), getY() + 1.8, getZ(), 3, 0.3, 0.2, 0.3, 0.01);
+                }
+                return;
+            }
+
             enforceRange();
         }
     }
 
-    private int cachedHalfRange = -1;
+    private int cachedMinX, cachedMinZ, cachedMaxX, cachedMaxZ;
     private long lastRangeCacheTime = 0;
+    private boolean rangeCached = false;
 
     private void enforceRange() {
         if (homeHeartPos == null) return;
+        if (hasWorkArea()) return;
         if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
 
-        // Cache the range calculation (expensive) every 5 seconds
-        if (cachedHalfRange < 0 || level().getGameTime() - lastRangeCacheTime > 100) {
+        if (!rangeCached || level().getGameTime() - lastRangeCacheTime > 100) {
             net.minecraft.world.level.block.entity.BlockEntity be = serverLevel.getBlockEntity(homeHeartPos);
             if (be instanceof com.cris.modworkers.blockentity.CityHeartBlockEntity heart) {
-                cachedHalfRange = heart.getChunkRadius() * 16 / 2;
+                cachedMinX = heart.getRangeMinX();
+                cachedMinZ = heart.getRangeMinZ();
+                cachedMaxX = heart.getRangeMaxX();
+                cachedMaxZ = heart.getRangeMaxZ();
             } else {
-                cachedHalfRange = 24;
+                int half = 1;
+                int cx = homeHeartPos.getX() >> 4;
+                int cz = homeHeartPos.getZ() >> 4;
+                cachedMinX = (cx - half) * 16;
+                cachedMinZ = (cz - half) * 16;
+                cachedMaxX = (cx + half + 1) * 16;
+                cachedMaxZ = (cz + half + 1) * 16;
             }
             lastRangeCacheTime = level().getGameTime();
+            rangeCached = true;
         }
 
-        double dx = getX() - (homeHeartPos.getX() + 0.5);
-        double dz = getZ() - (homeHeartPos.getZ() + 0.5);
-        int limit = cachedHalfRange - 2;
+        double x = getX();
+        double z = getZ();
+        int margin = 1;
 
-        if (Math.abs(dx) > limit || Math.abs(dz) > limit) {
-            double clampedX = homeHeartPos.getX() + 0.5 + Math.max(-limit, Math.min(limit, dx));
-            double clampedZ = homeHeartPos.getZ() + 0.5 + Math.max(-limit, Math.min(limit, dz));
+        if (x < cachedMinX + margin || x >= cachedMaxX - margin
+                || z < cachedMinZ + margin || z >= cachedMaxZ - margin) {
+            double clampedX = Math.max(cachedMinX + margin, Math.min(cachedMaxX - margin - 1, x));
+            double clampedZ = Math.max(cachedMinZ + margin, Math.min(cachedMaxZ - margin - 1, z));
             getNavigation().stop();
             moveTo(clampedX, getY(), clampedZ);
             setDeltaMovement(0, getDeltaMovement().y, 0);
@@ -307,6 +469,11 @@ public class WorkerEntity extends PathfinderMob {
         saveBlockPos(tag, "WorkTarget", workTargetPos);
         saveBlockPos(tag, "InputStorage", inputStoragePos);
         saveBlockPos(tag, "OutputStorage", outputStoragePos);
+
+        if (!workArea.isEmpty()) {
+            tag.putLongArray("WorkArea", workArea.stream().mapToLong(Long::longValue).toArray());
+        }
+        tag.putInt("AreaColorIndex", areaColorIndex);
     }
 
 

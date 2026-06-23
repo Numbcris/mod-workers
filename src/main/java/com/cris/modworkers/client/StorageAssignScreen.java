@@ -1,6 +1,7 @@
 package com.cris.modworkers.client;
 
 import com.cris.modworkers.network.AssignStoragePayload;
+import com.cris.modworkers.client.StorageLabelRenderer;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -66,6 +67,14 @@ public class StorageAssignScreen extends Screen {
                 workerUUID.getMostSignificantBits(),
                 workerUUID.getLeastSignificantBits(),
                 storagePos, mode));
+        if (mode == AssignStoragePayload.MODE_CLEAR) {
+            StorageLabelRenderer.unregisterStorage(storagePos);
+        } else {
+            StorageLabelRenderer.registerStorage(storagePos, workerName);
+            net.minecraft.client.Minecraft.getInstance().player.displayClientMessage(
+                    net.minecraft.network.chat.Component.literal("Storage label set: " + workerName.getString() + " at " + storagePos),
+                    false);
+        }
         onClose();
     }
 

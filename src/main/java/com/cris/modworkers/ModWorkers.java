@@ -11,7 +11,11 @@ import com.cris.modworkers.init.ModItems;
 import com.cris.modworkers.init.ModMenuTypes;
 import com.cris.modworkers.network.AssignJobPayload;
 import com.cris.modworkers.network.AssignStoragePayload;
+import com.cris.modworkers.network.EditAreaPayload;
 import com.cris.modworkers.network.HireWorkerPayload;
+import com.cris.modworkers.network.RequestWorkerAreasPayload;
+import com.cris.modworkers.network.SetAreaColorPayload;
+import com.cris.modworkers.network.SyncWorkerAreasPayload;
 import com.mojang.logging.LogUtils;
 
 import net.neoforged.bus.api.IEventBus;
@@ -63,6 +67,26 @@ public class ModWorkers {
                 AssignStoragePayload.TYPE,
                 AssignStoragePayload.STREAM_CODEC,
                 AssignStoragePayload::handle
+        );
+        registrar.playToServer(
+                EditAreaPayload.TYPE,
+                EditAreaPayload.STREAM_CODEC,
+                EditAreaPayload::handle
+        );
+        registrar.playToServer(
+                SetAreaColorPayload.TYPE,
+                SetAreaColorPayload.STREAM_CODEC,
+                SetAreaColorPayload::handle
+        );
+        registrar.playToServer(
+                RequestWorkerAreasPayload.TYPE,
+                RequestWorkerAreasPayload.STREAM_CODEC,
+                RequestWorkerAreasPayload::handle
+        );
+        registrar.playToClient(
+                SyncWorkerAreasPayload.TYPE,
+                SyncWorkerAreasPayload.STREAM_CODEC,
+                SyncWorkerAreasPayload::handleClient
         );
     }
 }

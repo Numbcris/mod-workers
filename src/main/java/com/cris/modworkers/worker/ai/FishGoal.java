@@ -1,7 +1,6 @@
 package com.cris.modworkers.worker.ai;
 
 import com.cris.modworkers.block.FishingBannerBlock;
-import com.cris.modworkers.entity.SeatEntity;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.worker.WorkerJob;
 
@@ -56,13 +55,13 @@ public class FishGoal extends Goal {
         fishingTimer = 100 + worker.getRandom().nextInt(200);
         depositCooldown = 0;
         isSeated = false;
+        worker.stopResting();
         LOGGER.debug("FishGoal started for {}", worker.getCustomName());
     }
 
     @Override
     public void stop() {
         worker.getNavigation().stop();
-        worker.stopRiding();
         worker.setFishing(false);
         isSeated = false;
     }
@@ -77,10 +76,8 @@ public class FishGoal extends Goal {
 
         // Priority 1: Deposit when inventory full
         if (!worker.hasInventorySpace() && worker.getOutputStoragePos() != null && depositCooldown <= 0) {
-            if (isSeated) {
-                worker.stopRiding();
-                isSeated = false;
-            }
+            isSeated = false;
+            worker.setFishing(false);
             handleDeposit(serverLevel);
             return;
         }
@@ -88,14 +85,15 @@ public class FishGoal extends Goal {
         // Priority 2: Get to banner and sit
         double distToBanner = worker.distanceToSqr(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5);
         if (!isSeated && distToBanner > 4.0) {
-            worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5, 0.6);
+            if (!worker.getNavigation().isInProgress()) {
+                worker.getNavigation().moveTo(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5, 1.0);
+            }
             return;
         }
 
-        // Sit down on the banner
+        // Stand on the banner
         if (!isSeated) {
             worker.getNavigation().stop();
-            sitOnBanner(serverLevel, bannerPos);
             isSeated = true;
             worker.setFishing(true);
             waterPos = getWaterFromFacing(bannerPos);
@@ -118,12 +116,6 @@ public class FishGoal extends Goal {
             catchFish(serverLevel);
             fishingTimer = 100 + worker.getRandom().nextInt(200);
         }
-    }
-
-    private void sitOnBanner(ServerLevel serverLevel, BlockPos bannerPos) {
-        SeatEntity seat = SeatEntity.create(serverLevel, bannerPos);
-        serverLevel.addFreshEntity(seat);
-        worker.startRiding(seat, true);
     }
 
     private BlockPos getWaterFromFacing(BlockPos bannerPos) {
@@ -202,7 +194,9 @@ public class FishGoal extends Goal {
 
         double dist = worker.distanceToSqr(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5);
         if (dist > 4.0) {
-            worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 0.6);
+            if (!worker.getNavigation().isInProgress()) {
+                worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 1.0);
+            }
             return;
         }
 

@@ -65,6 +65,35 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
         };
     }
 
+    public int getRangeMinX() {
+        int heartChunkX = worldPosition.getX() >> 4;
+        int half = getChunkRadius() / 2;
+        return (heartChunkX - half) * 16;
+    }
+
+    public int getRangeMinZ() {
+        int heartChunkZ = worldPosition.getZ() >> 4;
+        int half = getChunkRadius() / 2;
+        return (heartChunkZ - half) * 16;
+    }
+
+    public int getRangeMaxX() {
+        int heartChunkX = worldPosition.getX() >> 4;
+        int half = getChunkRadius() / 2;
+        return (heartChunkX + half + 1) * 16;
+    }
+
+    public int getRangeMaxZ() {
+        int heartChunkZ = worldPosition.getZ() >> 4;
+        int half = getChunkRadius() / 2;
+        return (heartChunkZ + half + 1) * 16;
+    }
+
+    public boolean isBlockInRange(int x, int z) {
+        return x >= getRangeMinX() && x < getRangeMaxX()
+                && z >= getRangeMinZ() && z < getRangeMaxZ();
+    }
+
     public boolean canUpgrade() {
         return heartLevel < MAX_LEVEL;
     }
