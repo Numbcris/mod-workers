@@ -74,5 +74,9 @@
   "message.modworkers.banner_assigned": "%s asignado a este banderín",
   "message.modworkers.banner_assigned_to": "Banderín ya asignado a %s",
   "message.modworkers.no_available_fisher": "No hay pescador disponible cerca",
-  "message.modworkers.needs_fishing_rod": "¡%s necesita una caña de pescar!"
+  "message.modworkers.needs_fishing_rod": "¡%s necesita una caña de pescar!",
+  "message.modworkers.banner_direction": "Dirección del banderín: %s",
+
+  "key.categories.modworkers": "Mod Workers",
+  "key.modworkers.rotate_banner": "Rotar Banderín"
 }

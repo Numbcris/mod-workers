@@ -74,5 +74,9 @@
   "message.modworkers.banner_assigned": "Assigned %s to this banner",
   "message.modworkers.banner_assigned_to": "Banner already assigned to %s",
   "message.modworkers.no_available_fisher": "No available fisher nearby",
-  "message.modworkers.needs_fishing_rod": "%s needs a fishing rod to fish!"
+  "message.modworkers.needs_fishing_rod": "%s needs a fishing rod to fish!",
+  "message.modworkers.banner_direction": "Banner direction: %s",
+
+  "key.categories.modworkers": "Mod Workers",
+  "key.modworkers.rotate_banner": "Rotate Banner"
 }

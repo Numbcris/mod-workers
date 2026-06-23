@@ -31,6 +31,7 @@ public class FishGoal extends Goal {
     private int depositCooldown;
     private boolean isSeated;
     private BlockPos waterPos;
+    private int swingCooldown;
 
     public FishGoal(WorkerEntity worker) {
         this.worker = worker;
@@ -107,6 +108,13 @@ public class FishGoal extends Goal {
             worker.yBodyRot = yaw;
             worker.yHeadRot = yaw;
             worker.setXRot(10);
+        }
+
+        // Periodic "casting" swing while fishing
+        if (swingCooldown > 0) swingCooldown--;
+        if (swingCooldown <= 0) {
+            worker.swing(InteractionHand.MAIN_HAND, true);
+            swingCooldown = 60;
         }
 
         // Fish!

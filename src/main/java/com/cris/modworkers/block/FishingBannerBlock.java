@@ -46,14 +46,6 @@ public class FishingBannerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // Face toward the nearest water, or face where the player is looking
-        BlockPos pos = context.getClickedPos();
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            if (context.getLevel().getFluidState(pos.relative(dir)).is(Fluids.WATER) ||
-                    context.getLevel().getFluidState(pos.relative(dir)).is(Fluids.FLOWING_WATER)) {
-                return this.defaultBlockState().setValue(FACING, dir);
-            }
-        }
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection());
     }
 
