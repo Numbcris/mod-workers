@@ -2,6 +2,7 @@
   "itemGroup.modworkers": "Mod Workers",
   "block.modworkers.city_heart": "City Heart",
   "block.modworkers.fishing_banner": "Fishing Banner",
+  "block.modworkers.mining_banner": "Mining Banner",
   "item.modworkers.worker_tool": "Worker Tool",
   "entity.modworkers.worker": "Worker",
 
@@ -100,6 +101,10 @@
   "message.modworkers.banner_assigned": "Assigned %s to this banner",
   "message.modworkers.banner_assigned_to": "Banner already assigned to %s",
   "message.modworkers.no_available_fisher": "No available fisher nearby",
+  "message.modworkers.no_available_miner": "No available miner nearby",
+  "message.modworkers.miner_summoned": "%s summoned to the mining banner",
+  "gui.modworkers.summon_miner_title": "Summon Miner",
+  "gui.modworkers.select_miner": "Select a miner to summon:",
   "message.modworkers.needs_fishing_rod": "%s needs a fishing rod to fish!",
   "message.modworkers.banner_direction": "Banner direction: %s",
 

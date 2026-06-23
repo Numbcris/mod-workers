@@ -2,6 +2,7 @@
   "itemGroup.modworkers": "Mod Workers",
   "block.modworkers.city_heart": "Corazón de la Ciudad",
   "block.modworkers.fishing_banner": "Banderín de Pesca",
+  "block.modworkers.mining_banner": "Banderín de Minería",
   "item.modworkers.worker_tool": "Herramienta de Trabajo",
   "entity.modworkers.worker": "Trabajador",
 
@@ -100,6 +101,10 @@
   "message.modworkers.banner_assigned": "%s asignado a este banderín",
   "message.modworkers.banner_assigned_to": "Banderín ya asignado a %s",
   "message.modworkers.no_available_fisher": "No hay pescador disponible cerca",
+  "message.modworkers.no_available_miner": "No hay minero disponible cerca",
+  "message.modworkers.miner_summoned": "%s invocado al banderín de minería",
+  "gui.modworkers.summon_miner_title": "Invocar Minero",
+  "gui.modworkers.select_miner": "Elegí un minero para invocar:",
   "message.modworkers.needs_fishing_rod": "¡%s necesita una caña de pescar!",
   "message.modworkers.banner_direction": "Dirección del banderín: %s",
 

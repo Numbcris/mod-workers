@@ -93,6 +93,17 @@ public class WorkerToolItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        // Mining Banner: assign nearest unassigned miner
+        if (state.getBlock() instanceof com.cris.modworkers.block.MiningBannerBlock) {
+            if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+                BlockEntity be = level.getBlockEntity(context.getClickedPos());
+                if (be instanceof com.cris.modworkers.blockentity.MiningBannerBlockEntity banner) {
+                    handleMiningBannerClick(serverLevel, player, banner, context.getClickedPos());
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         // Storage block: assign to selected worker
         if (level.getCapability(Capabilities.ItemHandler.BLOCK, context.getClickedPos(), null) != null) {
             UUID selectedUUID = getSelectedWorker(player);
@@ -176,6 +187,37 @@ public class WorkerToolItem extends Item {
         player.displayClientMessage(
                 Component.translatable("message.modworkers.banner_assigned", name)
                         .withStyle(ChatFormatting.GREEN), false);
+    }
+
+    private void handleMiningBannerClick(ServerLevel serverLevel, Player player,
+                                        com.cris.modworkers.blockentity.MiningBannerBlockEntity banner, BlockPos bannerPos) {
+        if (banner.getAssignedWorker() != null) {
+            Entity existing = serverLevel.getEntity(banner.getAssignedWorker());
+            if (existing instanceof WorkerEntity w) {
+                Component name = w.getCustomName() != null ? w.getCustomName() : Component.literal("???");
+                player.displayClientMessage(
+                        Component.translatable("message.modworkers.banner_assigned_to", name)
+                                .withStyle(ChatFormatting.YELLOW), false);
+                return;
+            }
+            banner.setAssignedWorker(null);
+        }
+
+        // Find all idle miners and send list to client for selection
+        List<WorkerEntity> miners = serverLevel.getEntitiesOfClass(WorkerEntity.class,
+                new AABB(bannerPos).inflate(512),
+                w -> w.getWorkerJob() == WorkerJob.MINER && w.getWorkTargetPos() == null);
+
+        java.util.List<com.cris.modworkers.network.SyncMinersPayload.MinerEntry> entries = new java.util.ArrayList<>();
+        for (WorkerEntity miner : miners) {
+            String name = miner.getCustomName() != null ? miner.getCustomName().getString() : "Miner";
+            entries.add(new com.cris.modworkers.network.SyncMinersPayload.MinerEntry(miner.getId(), name));
+        }
+
+        if (player instanceof ServerPlayer sp) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                    new com.cris.modworkers.network.SyncMinersPayload(bannerPos, entries));
+        }
     }
 
     @Nullable

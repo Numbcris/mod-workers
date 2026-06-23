@@ -3,6 +3,7 @@ package com.cris.modworkers.entity;
 import com.cris.modworkers.worker.WorkerJob;
 import com.cris.modworkers.worker.ai.FarmGoal;
 import com.cris.modworkers.worker.ai.FishGoal;
+import com.cris.modworkers.worker.ai.MineGoal;
 import com.cris.modworkers.worker.ai.ForestGoal;
 import com.cris.modworkers.worker.ai.LogGoal;
 import com.cris.modworkers.worker.ai.RestAtBaseGoal;
@@ -83,6 +84,7 @@ public class WorkerEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, new LogGoal(this));
         this.goalSelector.addGoal(3, new ForestGoal(this));
         this.goalSelector.addGoal(4, new FarmGoal(this));
+        this.goalSelector.addGoal(4, new MineGoal(this));
         this.goalSelector.addGoal(5, new RestAtBaseGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -273,7 +275,8 @@ public class WorkerEntity extends PathfinderMob {
 
     public ItemStack addItemToInventory(ItemStack stack) {
         ItemStack remaining = stack.copy();
-        for (int i = 0; i < INVENTORY_SIZE && !remaining.isEmpty(); i++) {
+        // Start from slot 2 to skip tool (0) and secondary (1) slots
+        for (int i = 2; i < INVENTORY_SIZE && !remaining.isEmpty(); i++) {
             remaining = inventory.insertItem(i, remaining, false);
         }
         return remaining;

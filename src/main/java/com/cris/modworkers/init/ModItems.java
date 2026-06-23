@@ -17,6 +17,9 @@ public class ModItems {
     public static final DeferredItem<BlockItem> FISHING_BANNER = ITEMS.registerSimpleBlockItem(
             "fishing_banner", ModBlocks.FISHING_BANNER);
 
+    public static final DeferredItem<BlockItem> MINING_BANNER = ITEMS.registerSimpleBlockItem(
+            "mining_banner", ModBlocks.MINING_BANNER);
+
     public static final DeferredItem<Item> WORKER_TOOL = ITEMS.register("worker_tool",
             () -> new WorkerToolItem(new Item.Properties().stacksTo(1)));
 }

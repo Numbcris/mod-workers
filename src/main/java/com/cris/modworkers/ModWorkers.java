@@ -16,6 +16,8 @@ import com.cris.modworkers.network.HireWorkerPayload;
 import com.cris.modworkers.network.RequestWorkerAreasPayload;
 import com.cris.modworkers.network.SetAreaColorPayload;
 import com.cris.modworkers.network.SetCropPayload;
+import com.cris.modworkers.network.SummonMinerPayload;
+import com.cris.modworkers.network.SyncMinersPayload;
 import com.cris.modworkers.network.SyncWorkerAreasPayload;
 import com.mojang.logging.LogUtils;
 
@@ -93,6 +95,16 @@ public class ModWorkers {
                 SyncWorkerAreasPayload.TYPE,
                 SyncWorkerAreasPayload.STREAM_CODEC,
                 SyncWorkerAreasPayload::handleClient
+        );
+        registrar.playToServer(
+                SummonMinerPayload.TYPE,
+                SummonMinerPayload.STREAM_CODEC,
+                SummonMinerPayload::handle
+        );
+        registrar.playToClient(
+                SyncMinersPayload.TYPE,
+                SyncMinersPayload.STREAM_CODEC,
+                SyncMinersPayload::handleClient
         );
     }
 }

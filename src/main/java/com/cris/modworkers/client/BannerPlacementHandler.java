@@ -30,11 +30,12 @@ public class BannerPlacementHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
 
-        // Only active when holding the fishing banner
-        if (!mc.player.getMainHandItem().is(ModItems.FISHING_BANNER.get()) &&
-                !mc.player.getOffhandItem().is(ModItems.FISHING_BANNER.get())) {
-            return;
-        }
+        // Only active when holding a banner
+        boolean holdingBanner = mc.player.getMainHandItem().is(ModItems.FISHING_BANNER.get())
+                || mc.player.getOffhandItem().is(ModItems.FISHING_BANNER.get())
+                || mc.player.getMainHandItem().is(ModItems.MINING_BANNER.get())
+                || mc.player.getOffhandItem().is(ModItems.MINING_BANNER.get());
+        if (!holdingBanner) return;
 
         boolean keyIsDown = ModKeybinds.ROTATE_BANNER.isDown();
         if (keyIsDown && !keyWasDown) {

@@ -22,6 +22,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.CITY_HEART.get());
                         output.accept(ModItems.WORKER_TOOL.get());
                         output.accept(ModItems.FISHING_BANNER.get());
+                        output.accept(ModItems.MINING_BANNER.get());
                     })
                     .build());
 }

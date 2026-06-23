@@ -65,6 +65,9 @@ public class ToggleableSlot extends SlotItemHandler {
             return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof SaplingBlock
                     || isCropSeed(stack);
         }
+        if (job == WorkerJob.MINER) {
+            return stack.getItem() instanceof BlockItem;
+        }
         // Spare tool: same validation as tool slot
         return isValidTool(stack, job);
     }

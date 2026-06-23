@@ -3,6 +3,7 @@ package com.cris.modworkers.init;
 import com.cris.modworkers.ModWorkers;
 import com.cris.modworkers.block.CityHeartBlock;
 import com.cris.modworkers.block.FishingBannerBlock;
+import com.cris.modworkers.block.MiningBannerBlock;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -24,6 +25,14 @@ public class ModBlocks {
             () -> new FishingBannerBlock(BlockBehaviour.Properties.of()
                     .strength(1.0f)
                     .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .isSuffocating((s, l, p) -> false)
+                    .isValidSpawn((s, l, p, e) -> false)));
+
+    public static final DeferredBlock<Block> MINING_BANNER = BLOCKS.register("mining_banner",
+            () -> new MiningBannerBlock(BlockBehaviour.Properties.of()
+                    .strength(1.0f)
+                    .sound(SoundType.STONE)
                     .noOcclusion()
                     .isSuffocating((s, l, p) -> false)
                     .isValidSpawn((s, l, p, e) -> false)));
