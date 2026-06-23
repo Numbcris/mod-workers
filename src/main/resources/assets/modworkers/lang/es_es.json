@@ -69,6 +69,8 @@
   "gui.modworkers.storage.clear.tooltip": "Quitar todas las asignaciones de storage de este trabajador",
   "gui.modworkers.cancel": "Cancelar",
 
+  "gui.modworkers.storage_assigned": "Storage: asignado",
+  "gui.modworkers.storage_not_assigned": "Storage: sin asignar!",
   "gui.modworkers.work_target": "Objetivo: %d, %d, %d",
   "gui.modworkers.inventory_slots": "Inventario: %d / %d slots usados",
 

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -172,6 +173,18 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 8, 16, 0x808080, false);
 
         if (currentTab == Tab.JOB) {
+            // Storage status
+            boolean hasOutput = this.menu.hasOutputStorage();
+            if (hasOutput) {
+                graphics.drawString(this.font,
+                        Component.translatable("gui.modworkers.storage_assigned"),
+                        8, 28, 0x608060, false);
+            } else {
+                graphics.drawString(this.font,
+                        Component.translatable("gui.modworkers.storage_not_assigned"),
+                        8, 28, 0xAA4040, false);
+            }
+
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.assign_job"),
                     8, 38, 0x404040, false);

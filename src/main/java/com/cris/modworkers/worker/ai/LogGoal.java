@@ -39,6 +39,8 @@ public class LogGoal extends Goal {
     private int wanderCooldown;
     private int noTreeLogCooldown;
     @Nullable private BlockPos targetTree;
+    @Nullable private BlockPos lastChopPos;
+    private int pickupPhaseTimer;
 
     public LogGoal(WorkerEntity worker) {
         this.worker = worker;
@@ -94,16 +96,26 @@ public class LogGoal extends Goal {
             return;
         }
 
+        // Priority 0.5: Pickup phase after chopping — walk around collecting drops
+        if (lastChopPos != null && pickupPhaseTimer > 0) {
+            pickupPhaseTimer--;
+            collectDropsAroundPos(serverLevel, lastChopPos);
+            if (pickupPhaseTimer <= 0) {
+                lastChopPos = null;
+            }
+            return;
+        }
+
         // Priority 1: Deposit when inventory full
         if (!worker.hasInventorySpace() && worker.getOutputStoragePos() != null && depositCooldown <= 0) {
             handleDeposit(serverLevel);
             return;
         }
 
-        // Priority 2: Pick up nearby items
+        // Priority 2: Pick up nearby items (always, not just after chop)
         if (worker.hasInventorySpace() && pickupCooldown <= 0) {
             if (pickupNearbyItems(serverLevel)) {
-                pickupCooldown = 10;
+                pickupCooldown = 5;
                 return;
             }
         }
@@ -139,12 +151,15 @@ public class LogGoal extends Goal {
 
     private void handleApproachTree(ServerLevel serverLevel) {
         BlockPos basePos = targetTree;
-        BlockPos approachPos = findApproachPosition(serverLevel, basePos);
-        double dist = worker.distanceToSqr(approachPos.getX() + 0.5, approachPos.getY(), approachPos.getZ() + 0.5);
+        // Navigate to ground level below/beside the tree
+        BlockPos groundPos = findGroundApproach(serverLevel, basePos);
+        double distXZ = Math.sqrt(
+                Math.pow(worker.getX() - (groundPos.getX() + 0.5), 2) +
+                Math.pow(worker.getZ() - (groundPos.getZ() + 0.5), 2));
 
-        if (dist > 4.0) {
+        if (distXZ > 2.5) {
             breakLeavesInPath(serverLevel);
-            worker.getNavigation().moveTo(approachPos.getX() + 0.5, approachPos.getY(), approachPos.getZ() + 0.5, 0.7);
+            worker.getNavigation().moveTo(groundPos.getX() + 0.5, groundPos.getY(), groundPos.getZ() + 0.5, 0.7);
             return;
         }
 
@@ -159,8 +174,9 @@ public class LogGoal extends Goal {
         destroyConnectedLeaves(serverLevel, allLogs);
 
         targetTree = null;
-        // Wait proportional to tree size before next action
-        scanCooldown = Math.max(20, allLogs.size() * calculateBreakTime(serverLevel, basePos));
+        lastChopPos = basePos;
+        pickupPhaseTimer = 100; // ~5 seconds to collect drops
+        scanCooldown = 120;
     }
 
     private static final int MAX_TREE_BLOCKS = 300;
@@ -215,30 +231,33 @@ public class LogGoal extends Goal {
     }
 
     private void destroyConnectedLeaves(ServerLevel level, List<BlockPos> logPositions) {
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+        java.util.Set<BlockPos> visited = new java.util.HashSet<>(logPositions);
         java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
 
-        // Seed: all leaf blocks adjacent to any log
+        // Seed: all leaf blocks adjacent to any broken log
         for (BlockPos log : logPositions) {
             for (Direction dir : Direction.values()) {
                 BlockPos neighbor = log.relative(dir);
-                if (!visited.contains(neighbor)) {
+                if (visited.add(neighbor)) {
                     BlockState state = level.getBlockState(neighbor);
                     if (state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT)) {
-                        visited.add(neighbor);
                         queue.add(neighbor);
                     }
                 }
             }
         }
 
-        // BFS through leaves (only spread through other leaves, max 6 distance)
+        // BFS: destroy leaves and spread to adjacent leaves
+        // Stop spreading if a leaf is adjacent to a REMAINING log (another tree)
         int destroyed = 0;
         while (!queue.isEmpty() && destroyed < 2000) {
             BlockPos current = queue.poll();
             BlockState state = level.getBlockState(current);
             if (!(state.getBlock() instanceof LeavesBlock)) continue;
             if (state.getValue(LeavesBlock.PERSISTENT)) continue;
+
+            // Check if this leaf is still connected to a living log (not one we broke)
+            if (hasAdjacentLivingLog(level, current, logPositions)) continue;
 
             Block.dropResources(state, level, current);
             level.destroyBlock(current, false);
@@ -247,18 +266,24 @@ public class LogGoal extends Goal {
             // Spread to adjacent leaves
             for (Direction dir : Direction.values()) {
                 BlockPos neighbor = current.relative(dir);
-                if (!visited.contains(neighbor)) {
+                if (visited.add(neighbor)) {
                     BlockState nState = level.getBlockState(neighbor);
                     if (nState.getBlock() instanceof LeavesBlock && !nState.getValue(LeavesBlock.PERSISTENT)) {
-                        // Only spread if this leaf is NOT connected to another tree's log
-                        if (nState.hasProperty(LeavesBlock.DISTANCE) && nState.getValue(LeavesBlock.DISTANCE) >= 7) {
-                            visited.add(neighbor);
-                            queue.add(neighbor);
-                        }
+                        queue.add(neighbor);
                     }
                 }
             }
         }
+    }
+
+    private boolean hasAdjacentLivingLog(ServerLevel level, BlockPos leafPos, List<BlockPos> brokenLogs) {
+        for (Direction dir : Direction.values()) {
+            BlockPos neighbor = leafPos.relative(dir);
+            if (level.getBlockState(neighbor).is(BlockTags.LOGS) && !brokenLogs.contains(neighbor)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // --- Tree finding (constrained to City Heart range) ---
@@ -372,17 +397,25 @@ public class LogGoal extends Goal {
 
     // --- Helpers ---
 
-    private BlockPos findApproachPosition(ServerLevel level, BlockPos treeBase) {
+    private BlockPos findGroundApproach(ServerLevel level, BlockPos treeBase) {
+        // Find walkable ground directly below the tree
+        int groundY = level.getHeight(
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                treeBase.getX(), treeBase.getZ());
+        BlockPos below = new BlockPos(treeBase.getX(), groundY, treeBase.getZ());
+
+        // Try adjacent positions at ground level
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos side = treeBase.relative(dir);
-            BlockState below = level.getBlockState(side.below());
-            BlockState at = level.getBlockState(side);
-            BlockState above = level.getBlockState(side.above());
-            if (below.isSolid() && !at.isSolid() && !above.isSolid()) {
-                return side;
+            BlockPos side = below.relative(dir);
+            int sideY = level.getHeight(
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    side.getX(), side.getZ());
+            BlockPos sideGround = new BlockPos(side.getX(), sideY, side.getZ());
+            if (!level.getBlockState(sideGround).isSolid()) {
+                return sideGround;
             }
         }
-        return treeBase.north();
+        return below;
     }
 
     private void breakLeavesInPath(ServerLevel level) {
@@ -411,27 +444,8 @@ public class LogGoal extends Goal {
         BlockState below = level.getBlockState(pos.below());
         if (below.is(BlockTags.LOGS)) return false;
 
-        // Count logs going up (including diagonally connected)
-        int logCount = 0;
-        boolean hasLeaves = false;
-        BlockPos check = pos;
-        while (level.getBlockState(check).is(BlockTags.LOGS)) {
-            logCount++;
-            if (hasAdjacentLeaves(level, check)) hasLeaves = true;
-            check = check.above();
-            if (logCount > 30) break;
-        }
-
-        boolean valid = hasLeaves || logCount >= 3;
-
-        // Debug: log first few rejections per scan
-        if (!valid && debugLogCounter < 3) {
-            LOGGER.debug("Rejected log at {} (logCount={}, hasLeaves={}, above={})",
-                    pos, logCount, hasLeaves, level.getBlockState(pos.above()));
-            debugLogCounter++;
-        }
-
-        return valid;
+        // Any log that is the base of its column is valid — chop it
+        return true;
     }
 
     private boolean hasAdjacentLeaves(ServerLevel level, BlockPos pos) {
@@ -456,6 +470,33 @@ public class LogGoal extends Goal {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    private void collectDropsAroundPos(ServerLevel level, BlockPos chopPos) {
+        // Find nearest item on ground in a wide radius
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(chopPos).inflate(8));
+        if (items.isEmpty() || !worker.hasInventorySpace()) {
+            pickupPhaseTimer = 0;
+            return;
+        }
+
+        // Pick up items within reach
+        pickupNearbyItems(level);
+
+        // Walk toward nearest item not in reach
+        ItemEntity closest = null;
+        double closestDist = Double.MAX_VALUE;
+        for (ItemEntity item : items) {
+            double dist = worker.distanceToSqr(item);
+            if (dist > 4.0 && dist < closestDist) {
+                closestDist = dist;
+                closest = item;
+            }
+        }
+        if (closest != null && !worker.getNavigation().isInProgress()) {
+            worker.getNavigation().moveTo(closest.getX(), closest.getY(), closest.getZ(), 1.0);
+        }
     }
 
     private boolean pickupNearbyItems(ServerLevel level) {

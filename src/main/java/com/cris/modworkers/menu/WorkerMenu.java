@@ -20,7 +20,11 @@ import java.util.List;
 public class WorkerMenu extends AbstractContainerMenu {
 
     public static final int DATA_JOB = 0;
-    public static final int DATA_SIZE = 1;
+    public static final int DATA_HAS_OUTPUT = 1;
+    public static final int DATA_OUT_X = 2;
+    public static final int DATA_OUT_Y = 3;
+    public static final int DATA_OUT_Z = 4;
+    public static final int DATA_SIZE = 5;
 
     private final WorkerEntity worker;
     private final ContainerData data;
@@ -37,8 +41,14 @@ public class WorkerMenu extends AbstractContainerMenu {
         this(containerId, playerInventory, worker, new ContainerData() {
             @Override
             public int get(int index) {
-                if (index == DATA_JOB) return worker.getWorkerJob().ordinal();
-                return 0;
+                return switch (index) {
+                    case DATA_JOB -> worker.getWorkerJob().ordinal();
+                    case DATA_HAS_OUTPUT -> worker.getOutputStoragePos() != null ? 1 : 0;
+                    case DATA_OUT_X -> worker.getOutputStoragePos() != null ? worker.getOutputStoragePos().getX() : 0;
+                    case DATA_OUT_Y -> worker.getOutputStoragePos() != null ? worker.getOutputStoragePos().getY() : 0;
+                    case DATA_OUT_Z -> worker.getOutputStoragePos() != null ? worker.getOutputStoragePos().getZ() : 0;
+                    default -> 0;
+                };
             }
             @Override
             public void set(int index, int value) {}
@@ -95,6 +105,15 @@ public class WorkerMenu extends AbstractContainerMenu {
 
     public int getWorkerJob() {
         return data.get(DATA_JOB);
+    }
+
+    public boolean hasOutputStorage() {
+        return data.get(DATA_HAS_OUTPUT) == 1;
+    }
+
+    public net.minecraft.core.BlockPos getOutputStoragePos() {
+        if (!hasOutputStorage()) return null;
+        return new net.minecraft.core.BlockPos(data.get(DATA_OUT_X), data.get(DATA_OUT_Y), data.get(DATA_OUT_Z));
     }
 
     public void setWorkerSlotsActive(boolean active) {

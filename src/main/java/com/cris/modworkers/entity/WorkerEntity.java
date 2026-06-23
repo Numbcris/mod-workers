@@ -221,8 +221,8 @@ public class WorkerEntity extends PathfinderMob {
         if (workTargetPos != null) {
             setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
         }
-        LOGGER.info("Worker {} loaded at {},{},{} job={} workTarget={}",
-                getCustomName(), getX(), getY(), getZ(), getWorkerJob(), workTargetPos);
+        LOGGER.info("Worker {} loaded at {},{},{} job={} workTarget={} outputStorage={} inputStorage={}",
+                getCustomName(), getX(), getY(), getZ(), getWorkerJob(), workTargetPos, outputStoragePos, inputStoragePos);
     }
 
     // --- Tool in hand (slot 0 = equipped tool) ---

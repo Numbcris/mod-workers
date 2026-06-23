@@ -69,6 +69,8 @@
   "gui.modworkers.storage.clear.tooltip": "Remove all storage assignments from this worker",
   "gui.modworkers.cancel": "Cancel",
 
+  "gui.modworkers.storage_assigned": "Storage: assigned",
+  "gui.modworkers.storage_not_assigned": "Storage: not assigned!",
   "gui.modworkers.work_target": "Work target: %d, %d, %d",
   "gui.modworkers.inventory_slots": "Inventory: %d / %d slots used",
 
