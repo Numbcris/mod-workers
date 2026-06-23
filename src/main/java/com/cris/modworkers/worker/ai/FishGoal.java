@@ -158,7 +158,7 @@ public class FishGoal extends Goal {
         }
 
         // Swing arm + splash particles
-        worker.swing(InteractionHand.MAIN_HAND);
+        worker.swing(InteractionHand.MAIN_HAND, true);
         if (waterPos != null) {
             serverLevel.sendParticles(ParticleTypes.SPLASH,
                     waterPos.getX() + 0.5, waterPos.getY() + 1.0, waterPos.getZ() + 0.5,
