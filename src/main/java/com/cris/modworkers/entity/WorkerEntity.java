@@ -160,6 +160,11 @@ public class WorkerEntity extends PathfinderMob {
         }
     }
 
+    @Override
+    public boolean isBaby() {
+        return false;
+    }
+
     // --- Tool in hand (slot 0 = equipped tool) ---
 
     @Override
