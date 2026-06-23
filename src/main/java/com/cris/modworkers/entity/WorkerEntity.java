@@ -52,12 +52,13 @@ public class WorkerEntity extends PathfinderMob {
 
     public WorkerEntity(EntityType<? extends WorkerEntity> type, Level level) {
         super(type, level);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, -1.0f);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.5)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
                 .add(Attributes.FOLLOW_RANGE, 32.0);
     }
 
@@ -234,6 +235,39 @@ public class WorkerEntity extends PathfinderMob {
             if (!ItemStack.matches(getMainHandItem(), toolInSlot)) {
                 setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());
             }
+            // Force worker to stay within City Heart range
+            enforceRange();
+        }
+    }
+
+    private int cachedHalfRange = -1;
+    private long lastRangeCacheTime = 0;
+
+    private void enforceRange() {
+        if (homeHeartPos == null) return;
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+
+        // Cache the range calculation (expensive) every 5 seconds
+        if (cachedHalfRange < 0 || level().getGameTime() - lastRangeCacheTime > 100) {
+            net.minecraft.world.level.block.entity.BlockEntity be = serverLevel.getBlockEntity(homeHeartPos);
+            if (be instanceof com.cris.modworkers.blockentity.CityHeartBlockEntity heart) {
+                cachedHalfRange = heart.getChunkRadius() * 16 / 2;
+            } else {
+                cachedHalfRange = 24;
+            }
+            lastRangeCacheTime = level().getGameTime();
+        }
+
+        double dx = getX() - (homeHeartPos.getX() + 0.5);
+        double dz = getZ() - (homeHeartPos.getZ() + 0.5);
+        int limit = cachedHalfRange - 2;
+
+        if (Math.abs(dx) > limit || Math.abs(dz) > limit) {
+            double clampedX = homeHeartPos.getX() + 0.5 + Math.max(-limit, Math.min(limit, dx));
+            double clampedZ = homeHeartPos.getZ() + 0.5 + Math.max(-limit, Math.min(limit, dz));
+            getNavigation().stop();
+            moveTo(clampedX, getY(), clampedZ);
+            setDeltaMovement(0, getDeltaMovement().y, 0);
         }
     }
 

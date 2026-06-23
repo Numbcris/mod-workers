@@ -24,6 +24,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
     private Tab currentTab = Tab.UPGRADE;
 
     private Button upgradeButton;
+    private Button rangeButton;
     private EditBox nameField;
     private Button hireButton;
     private Button tabUpgrade;
@@ -74,16 +75,15 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         upgradeButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.upgrade.tooltip")));
         addRenderableWidget(upgradeButton);
 
-        // Show Range toggle
-        Button rangeButton = Button.builder(
-                Component.translatable(RangeRenderer.isActive() ? "gui.modworkers.hide_range" : "gui.modworkers.show_range"),
+        // Show Range toggle — small button top-right corner
+        rangeButton = Button.builder(
+                Component.literal(RangeRenderer.isActive() ? "▣" : "▢"),
                 b -> {
                     CityHeartBlockEntity be = this.menu.getBlockEntity();
                     RangeRenderer.toggle(be.getBlockPos(), be.getChunkRadius());
-                    b.setMessage(Component.translatable(
-                            RangeRenderer.isActive() ? "gui.modworkers.hide_range" : "gui.modworkers.show_range"));
+                    b.setMessage(Component.literal(RangeRenderer.isActive() ? "▣" : "▢"));
                 }
-        ).bounds(x + 88, y + 70, 80, 20).build();
+        ).bounds(x + imageWidth - 22, y + 4, 18, 18).build();
         rangeButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.range.tooltip")));
         addRenderableWidget(rangeButton);
 
@@ -130,6 +130,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
 
         upgradeButton.visible = isUpgrade;
         upgradeButton.active = isUpgrade && this.menu.hasRequiredMaterials();
+        rangeButton.visible = isUpgrade;
 
         nameField.setVisible(isHire);
         nameField.setFocused(isHire);

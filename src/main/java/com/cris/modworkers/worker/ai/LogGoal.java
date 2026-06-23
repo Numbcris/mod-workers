@@ -1,5 +1,6 @@
 package com.cris.modworkers.worker.ai;
 
+import com.cris.modworkers.blockentity.CityHeartBlockEntity;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.worker.WorkerJob;
 
@@ -8,12 +9,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.slf4j.Logger;
@@ -26,11 +30,15 @@ import java.util.List;
 public class LogGoal extends Goal {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    // Chop time calculated dynamically based on tool
+
     private final WorkerEntity worker;
     private int scanCooldown;
     private int depositCooldown;
+    private int pickupCooldown;
+    private int wanderCooldown;
+    private int noTreeLogCooldown;
     @Nullable private BlockPos targetTree;
-    private boolean isChopping;
 
     public LogGoal(WorkerEntity worker) {
         this.worker = worker;
@@ -54,15 +62,16 @@ public class LogGoal extends Goal {
     public void start() {
         scanCooldown = 0;
         depositCooldown = 0;
+        pickupCooldown = 0;
+        wanderCooldown = 0;
+        noTreeLogCooldown = 0;
         targetTree = null;
-        isChopping = false;
     }
 
     @Override
     public void stop() {
         worker.getNavigation().stop();
         targetTree = null;
-        isChopping = false;
     }
 
     @Override
@@ -71,94 +80,212 @@ public class LogGoal extends Goal {
 
         if (depositCooldown > 0) depositCooldown--;
         if (scanCooldown > 0) scanCooldown--;
+        if (pickupCooldown > 0) pickupCooldown--;
+        if (wanderCooldown > 0) wanderCooldown--;
 
-        // Deposit when inventory full
+        // HARD CONSTRAINT: if outside range, drop everything and walk back
+        if (isOutsideRange(serverLevel)) {
+            targetTree = null;
+            worker.getNavigation().stop();
+            BlockPos heartPos = worker.getHomeHeartPos();
+            if (heartPos != null) {
+                worker.getNavigation().moveTo(heartPos.getX() + 0.5, heartPos.getY(), heartPos.getZ() + 0.5, 1.0);
+            }
+            return;
+        }
+
+        // Priority 1: Deposit when inventory full
         if (!worker.hasInventorySpace() && worker.getOutputStoragePos() != null && depositCooldown <= 0) {
             handleDeposit(serverLevel);
             return;
         }
 
-        // If no target, scan for trees
-        if (targetTree == null) {
-            if (scanCooldown <= 0) {
-                targetTree = findNearestTree(serverLevel);
-                scanCooldown = 100;
-                if (targetTree != null) {
-                    LOGGER.debug("{} found tree at {}", worker.getCustomName(), targetTree);
-                }
+        // Priority 2: Pick up nearby items
+        if (worker.hasInventorySpace() && pickupCooldown <= 0) {
+            if (pickupNearbyItems(serverLevel)) {
+                pickupCooldown = 10;
+                return;
             }
-            return;
         }
 
-        // Verify target still valid
-        if (!isValidTreeBase(serverLevel, targetTree)) {
-            targetTree = null;
-            return;
+        // Priority 3: Go to target tree
+        if (targetTree != null) {
+            if (!isValidTreeBase(serverLevel, targetTree)) {
+                targetTree = null;
+            } else {
+                handleApproachTree(serverLevel);
+                return;
+            }
         }
 
-        // Walk to tree
-        double dist = worker.distanceToSqr(targetTree.getX() + 0.5, targetTree.getY(), targetTree.getZ() + 0.5);
-        if (dist > 4.0) {
-            worker.getNavigation().moveTo(targetTree.getX() + 0.5, targetTree.getY(), targetTree.getZ() + 0.5, 0.7);
-            return;
+        // Priority 4: Scan for trees within City Heart range
+        if (scanCooldown <= 0) {
+            targetTree = findNearestTreeInRange(serverLevel);
+            scanCooldown = 60;
+            if (targetTree != null) {
+                LOGGER.debug("{} found tree at {}", worker.getCustomName(), targetTree);
+                return;
+            }
         }
 
-        // Chop!
-        worker.getNavigation().stop();
-        worker.getLookControl().setLookAt(targetTree.getX() + 0.5, targetTree.getY() + 1, targetTree.getZ() + 0.5);
-        chopTree(serverLevel, targetTree);
-        targetTree = null;
-        scanCooldown = 40;
+        // Priority 5: No trees found — patrol the area
+        if (wanderCooldown <= 0 && !worker.getNavigation().isInProgress()) {
+            patrolArea(serverLevel);
+            wanderCooldown = 120;
+        }
     }
 
-    private void chopTree(ServerLevel level, BlockPos base) {
-        ItemStack axe = findAxe();
-        if (axe.isEmpty()) return;
+    // --- Chopping (BFS flood-fill like FallingTree) ---
 
-        // Collect the full column of logs
-        List<BlockPos> column = new ArrayList<>();
-        BlockPos current = base;
-        while (level.getBlockState(current).is(BlockTags.LOGS)) {
-            column.add(current);
-            current = current.above();
-            if (column.size() > 30) break;
+    private void handleApproachTree(ServerLevel serverLevel) {
+        BlockPos basePos = targetTree;
+        BlockPos approachPos = findApproachPosition(serverLevel, basePos);
+        double dist = worker.distanceToSqr(approachPos.getX() + 0.5, approachPos.getY(), approachPos.getZ() + 0.5);
+
+        if (dist > 4.0) {
+            breakLeavesInPath(serverLevel);
+            worker.getNavigation().moveTo(approachPos.getX() + 0.5, approachPos.getY(), approachPos.getZ() + 0.5, 0.7);
+            return;
         }
 
-        LOGGER.debug("{} chopping {} logs at {}", worker.getCustomName(), column.size(), base);
+        // Chop entire tree at once (BFS) then wait break-time before next scan
+        worker.getNavigation().stop();
+        worker.getLookControl().setLookAt(basePos.getX() + 0.5, basePos.getY() + 1, basePos.getZ() + 0.5);
 
-        // Break all logs and collect items
-        for (BlockPos logPos : column) {
+        List<BlockPos> allLogs = floodFillLogs(serverLevel, basePos);
+        LOGGER.debug("{} chopping {} logs at {}", worker.getCustomName(), allLogs.size(), basePos);
+
+        chopAllLogs(serverLevel, allLogs);
+        destroyConnectedLeaves(serverLevel, allLogs);
+
+        targetTree = null;
+        // Wait proportional to tree size before next action
+        scanCooldown = Math.max(20, allLogs.size() * calculateBreakTime(serverLevel, basePos));
+    }
+
+    private static final int MAX_TREE_BLOCKS = 300;
+
+    private List<BlockPos> floodFillLogs(ServerLevel level, BlockPos start) {
+        List<BlockPos> logs = new ArrayList<>();
+        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+        java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
+
+        queue.add(start);
+        visited.add(start);
+
+        while (!queue.isEmpty() && logs.size() < MAX_TREE_BLOCKS) {
+            BlockPos current = queue.poll();
+            if (level.getBlockState(current).is(BlockTags.LOGS)) {
+                logs.add(current);
+                // Check all 26 neighbors (cardinal + diagonal)
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            if (dx == 0 && dy == 0 && dz == 0) continue;
+                            BlockPos neighbor = current.offset(dx, dy, dz);
+                            if (!visited.contains(neighbor) && level.getBlockState(neighbor).is(BlockTags.LOGS)) {
+                                visited.add(neighbor);
+                                queue.add(neighbor);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return logs;
+    }
+
+    private void chopAllLogs(ServerLevel level, List<BlockPos> logs) {
+        ItemStack axe = findAxe();
+        for (BlockPos logPos : logs) {
             BlockState state = level.getBlockState(logPos);
             if (!state.is(BlockTags.LOGS)) continue;
 
-            // Drop items
             Block.dropResources(state, level, logPos);
             level.destroyBlock(logPos, false);
 
-            // Damage axe
             if (axe.isDamageableItem()) {
                 axe.setDamageValue(axe.getDamageValue() + 1);
                 if (axe.getDamageValue() >= axe.getMaxDamage()) {
                     worker.getInventory().setStackInSlot(0, ItemStack.EMPTY);
-                    break;
+                    return;
+                }
+            }
+        }
+    }
+
+    private void destroyConnectedLeaves(ServerLevel level, List<BlockPos> logPositions) {
+        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+        java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
+
+        // Seed: all leaf blocks adjacent to any log
+        for (BlockPos log : logPositions) {
+            for (Direction dir : Direction.values()) {
+                BlockPos neighbor = log.relative(dir);
+                if (!visited.contains(neighbor)) {
+                    BlockState state = level.getBlockState(neighbor);
+                    if (state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT)) {
+                        visited.add(neighbor);
+                        queue.add(neighbor);
+                    }
                 }
             }
         }
 
-        worker.swing(InteractionHand.MAIN_HAND, true);
+        // BFS through leaves (only spread through other leaves, max 6 distance)
+        int destroyed = 0;
+        while (!queue.isEmpty() && destroyed < 2000) {
+            BlockPos current = queue.poll();
+            BlockState state = level.getBlockState(current);
+            if (!(state.getBlock() instanceof LeavesBlock)) continue;
+            if (state.getValue(LeavesBlock.PERSISTENT)) continue;
+
+            Block.dropResources(state, level, current);
+            level.destroyBlock(current, false);
+            destroyed++;
+
+            // Spread to adjacent leaves
+            for (Direction dir : Direction.values()) {
+                BlockPos neighbor = current.relative(dir);
+                if (!visited.contains(neighbor)) {
+                    BlockState nState = level.getBlockState(neighbor);
+                    if (nState.getBlock() instanceof LeavesBlock && !nState.getValue(LeavesBlock.PERSISTENT)) {
+                        // Only spread if this leaf is NOT connected to another tree's log
+                        if (nState.hasProperty(LeavesBlock.DISTANCE) && nState.getValue(LeavesBlock.DISTANCE) >= 7) {
+                            visited.add(neighbor);
+                            queue.add(neighbor);
+                        }
+                    }
+                }
+            }
+        }
     }
 
+    // --- Tree finding (constrained to City Heart range) ---
+
     @Nullable
-    private BlockPos findNearestTree(ServerLevel level) {
+    private BlockPos findNearestTreeInRange(ServerLevel level) {
+        BlockPos heartPos = worker.getHomeHeartPos();
+        if (heartPos == null) return null;
+
+        int halfRange = getHeartHalfRange(level, heartPos);
         BlockPos workerPos = worker.blockPosition();
-        int scanRadius = 16;
         BlockPos closest = null;
         double closestDist = Double.MAX_VALUE;
 
-        for (int x = -scanRadius; x <= scanRadius; x++) {
-            for (int z = -scanRadius; z <= scanRadius; z++) {
-                for (int y = -4; y <= 10; y++) {
-                    BlockPos pos = workerPos.offset(x, y, z);
+        int step = halfRange > 60 ? 2 : 1;
+        int baseY = heartPos.getY();
+
+        debugLogCounter = 0;
+        LOGGER.debug("{} scanning for trees: heart={} halfRange={} baseY={} workerAt={}",
+                worker.getCustomName(), heartPos, halfRange, baseY, workerPos);
+
+        for (int x = -halfRange; x <= halfRange; x += step) {
+            for (int z = -halfRange; z <= halfRange; z += step) {
+                int worldX = heartPos.getX() + x;
+                int worldZ = heartPos.getZ() + z;
+                for (int y = baseY - 10; y <= baseY + 20; y++) {
+                    BlockPos pos = new BlockPos(worldX, y, worldZ);
                     if (isValidTreeBase(level, pos)) {
                         double dist = workerPos.distSqr(pos);
                         if (dist < closestDist) {
@@ -169,24 +296,142 @@ public class LogGoal extends Goal {
                 }
             }
         }
+
+        if (closest != null) {
+            LOGGER.debug("{} scan found tree at {} (dist={})", worker.getCustomName(), closest, (int)Math.sqrt(closestDist));
+        } else {
+            LOGGER.debug("{} scan found NO trees in range (heart={} halfRange={})", worker.getCustomName(), heartPos, halfRange);
+        }
         return closest;
     }
+
+    private boolean isWithinHeartRange(BlockPos pos, BlockPos heartPos, int halfRange) {
+        return Math.abs(pos.getX() - heartPos.getX()) <= halfRange
+                && Math.abs(pos.getZ() - heartPos.getZ()) <= halfRange;
+    }
+
+    private boolean isOutsideRange(ServerLevel level) {
+        BlockPos heartPos = worker.getHomeHeartPos();
+        if (heartPos == null) return false;
+        int halfRange = getHeartHalfRange(level, heartPos) + 5; // small buffer
+        BlockPos workerPos = worker.blockPosition();
+        return Math.abs(workerPos.getX() - heartPos.getX()) > halfRange
+                || Math.abs(workerPos.getZ() - heartPos.getZ()) > halfRange;
+    }
+
+    private int getHeartHalfRange(ServerLevel level, BlockPos heartPos) {
+        BlockEntity be = level.getBlockEntity(heartPos);
+        if (be instanceof CityHeartBlockEntity heart) {
+            // chunkRadius 3 = 3*16/2 = 24 blocks from center
+            return heart.getChunkRadius() * 16 / 2;
+        }
+        return 24;
+    }
+
+    private int patrolIndex = 0;
+
+    private void patrolArea(ServerLevel level) {
+        BlockPos heartPos = worker.getHomeHeartPos();
+        if (heartPos == null) return;
+        int halfRange = getHeartHalfRange(level, heartPos);
+        // Stay well INSIDE the range (80% of max)
+        int range = (int)(halfRange * 0.8);
+
+        int[][] offsets = {
+                {range, 0}, {0, range}, {-range, 0}, {0, -range},
+                {range/2, range/2}, {-range/2, range/2}, {-range/2, -range/2}, {range/2, -range/2},
+                {0, 0} // return to heart
+        };
+
+        int[] offset = offsets[patrolIndex % offsets.length];
+        patrolIndex++;
+
+        int tx = heartPos.getX() + offset[0];
+        int tz = heartPos.getZ() + offset[1];
+        int ty = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
+        worker.getNavigation().moveTo(tx + 0.5, ty, tz + 0.5, 1.0);
+    }
+
+    private int calculateBreakTime(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        ItemStack axe = findAxe();
+        float destroySpeed = state.getDestroySpeed(level, pos);
+        if (destroySpeed < 0) return 200; // unbreakable
+
+        float toolSpeed = axe.getDestroySpeed(state);
+        if (toolSpeed > 1.0f) {
+            // Formula: ticks = ceil(destroySpeed * 30 / toolSpeed)
+            // Vanilla formula: damage per tick = toolSpeed / (destroySpeed * 30)
+            // Ticks to break = 1 / damagePerTick = destroySpeed * 30 / toolSpeed
+            int ticks = (int) Math.ceil(destroySpeed * 30.0f / toolSpeed);
+            return Math.max(ticks, 2);
+        }
+        // No proper tool: very slow
+        return (int) (destroySpeed * 150);
+    }
+
+    // --- Helpers ---
+
+    private BlockPos findApproachPosition(ServerLevel level, BlockPos treeBase) {
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos side = treeBase.relative(dir);
+            BlockState below = level.getBlockState(side.below());
+            BlockState at = level.getBlockState(side);
+            BlockState above = level.getBlockState(side.above());
+            if (below.isSolid() && !at.isSolid() && !above.isSolid()) {
+                return side;
+            }
+        }
+        return treeBase.north();
+    }
+
+    private void breakLeavesInPath(ServerLevel level) {
+        BlockPos workerPos = worker.blockPosition();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    BlockPos check = workerPos.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(check);
+                    if (state.getBlock() instanceof LeavesBlock) {
+                        Block.dropResources(state, level, check);
+                        level.destroyBlock(check, false);
+                    }
+                }
+            }
+        }
+    }
+
+    private int debugLogCounter = 0;
 
     private boolean isValidTreeBase(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!state.is(BlockTags.LOGS)) return false;
 
-        // Must have solid ground below
-        if (!level.getBlockState(pos.below()).isSolid()) return false;
+        // Must be the lowest log: block below is NOT a log
+        BlockState below = level.getBlockState(pos.below());
+        if (below.is(BlockTags.LOGS)) return false;
 
-        // Check column has leaves adjacent (confirms it's a real tree)
+        // Count logs going up (including diagonally connected)
+        int logCount = 0;
+        boolean hasLeaves = false;
         BlockPos check = pos;
         while (level.getBlockState(check).is(BlockTags.LOGS)) {
-            if (hasAdjacentLeaves(level, check)) return true;
+            logCount++;
+            if (hasAdjacentLeaves(level, check)) hasLeaves = true;
             check = check.above();
-            if (check.getY() - pos.getY() > 30) break;
+            if (logCount > 30) break;
         }
-        return false;
+
+        boolean valid = hasLeaves || logCount >= 3;
+
+        // Debug: log first few rejections per scan
+        if (!valid && debugLogCounter < 3) {
+            LOGGER.debug("Rejected log at {} (logCount={}, hasLeaves={}, above={})",
+                    pos, logCount, hasLeaves, level.getBlockState(pos.above()));
+            debugLogCounter++;
+        }
+
+        return valid;
     }
 
     private boolean hasAdjacentLeaves(ServerLevel level, BlockPos pos) {
@@ -211,6 +456,24 @@ public class LogGoal extends Goal {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    private boolean pickupNearbyItems(ServerLevel level) {
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(worker.blockPosition()).inflate(3));
+        boolean pickedAny = false;
+        for (ItemEntity itemEntity : items) {
+            if (!worker.hasInventorySpace()) break;
+            ItemStack remaining = worker.addItemToInventory(itemEntity.getItem().copy());
+            if (remaining.isEmpty()) {
+                itemEntity.discard();
+                pickedAny = true;
+            } else {
+                itemEntity.setItem(remaining);
+                pickedAny = true;
+            }
+        }
+        return pickedAny;
     }
 
     private void handleDeposit(ServerLevel level) {
