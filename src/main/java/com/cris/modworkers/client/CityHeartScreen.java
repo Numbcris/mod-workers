@@ -16,6 +16,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import com.cris.modworkers.client.RangeRenderer;
+
 public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
 
     private enum Tab { UPGRADE, HIRE, ZONES }
@@ -71,6 +73,19 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         }).bounds(x + 88, y + 48, 80, 20).build();
         upgradeButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.upgrade.tooltip")));
         addRenderableWidget(upgradeButton);
+
+        // Show Range toggle
+        Button rangeButton = Button.builder(
+                Component.translatable(RangeRenderer.isActive() ? "gui.modworkers.hide_range" : "gui.modworkers.show_range"),
+                b -> {
+                    CityHeartBlockEntity be = this.menu.getBlockEntity();
+                    RangeRenderer.toggle(be.getBlockPos(), be.getChunkRadius());
+                    b.setMessage(Component.translatable(
+                            RangeRenderer.isActive() ? "gui.modworkers.hide_range" : "gui.modworkers.show_range"));
+                }
+        ).bounds(x + 88, y + 70, 80, 20).build();
+        rangeButton.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.range.tooltip")));
+        addRenderableWidget(rangeButton);
 
         // --- Hire tab ---
         nameField = new EditBox(this.font, x + 8, y + 44, 158, 16,

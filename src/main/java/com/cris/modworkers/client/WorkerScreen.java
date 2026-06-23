@@ -25,6 +25,7 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
     // Job tab buttons
     private Button noneBtn;
     private Button fisherBtn;
+    private Button loggerBtn;
 
     public WorkerScreen(WorkerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -53,16 +54,22 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         WorkerJob currentJob = this.menu.getWorker().getWorkerJob();
 
         noneBtn = Button.builder(Component.translatable("gui.modworkers.job.none"), b -> assignJob(WorkerJob.NONE))
-                .bounds(x + 10, y + 48, 75, 20).build();
+                .bounds(x + 10, y + 48, 50, 20).build();
         noneBtn.active = currentJob != WorkerJob.NONE;
         noneBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.none.tooltip")));
         addRenderableWidget(noneBtn);
 
         fisherBtn = Button.builder(Component.translatable("gui.modworkers.job.fisher"), b -> assignJob(WorkerJob.FISHER))
-                .bounds(x + 91, y + 48, 75, 20).build();
+                .bounds(x + 63, y + 48, 50, 20).build();
         fisherBtn.active = currentJob != WorkerJob.FISHER;
         fisherBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.fisher.tooltip")));
         addRenderableWidget(fisherBtn);
+
+        loggerBtn = Button.builder(Component.translatable("gui.modworkers.job.logger"), b -> assignJob(WorkerJob.LOGGER))
+                .bounds(x + 116, y + 48, 50, 20).build();
+        loggerBtn.active = currentJob != WorkerJob.LOGGER;
+        loggerBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.logger.tooltip")));
+        addRenderableWidget(loggerBtn);
 
         switchTab(Tab.INVENTORY);
     }
@@ -74,6 +81,7 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
 
         noneBtn.visible = isJob;
         fisherBtn.visible = isJob;
+        loggerBtn.visible = isJob;
 
         this.menu.setWorkerSlotsActive(isInv);
     }
@@ -90,6 +98,7 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             WorkerJob job = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
             noneBtn.active = job != WorkerJob.NONE;
             fisherBtn.active = job != WorkerJob.FISHER;
+            loggerBtn.active = job != WorkerJob.LOGGER;
         }
     }
 

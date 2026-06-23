@@ -2,6 +2,7 @@ package com.cris.modworkers.entity;
 
 import com.cris.modworkers.worker.WorkerJob;
 import com.cris.modworkers.worker.ai.FishGoal;
+import com.cris.modworkers.worker.ai.LogGoal;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -64,6 +65,7 @@ public class WorkerEntity extends PathfinderMob {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FishGoal(this));
+        this.goalSelector.addGoal(2, new LogGoal(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
