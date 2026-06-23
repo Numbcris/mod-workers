@@ -27,7 +27,7 @@ public class WorkerModel extends HumanoidModel<WorkerEntity> {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
         // Custom fishing pose: right arm holds rod forward with a gentle bob
-        if (entity.isFishing()) {
+        if (entity.isFishing() || (entity.getWorkerJob() == com.cris.modworkers.worker.WorkerJob.FISHER && entity.isPassenger())) {
             float bob = Mth.sin(ageInTicks * 0.05f) * 0.05f;
             // Right arm: extended forward and slightly down (like holding a rod)
             this.rightArm.xRot = -0.8f + bob;

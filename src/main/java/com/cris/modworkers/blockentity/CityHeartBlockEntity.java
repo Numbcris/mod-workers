@@ -175,6 +175,7 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
         worker.setCustomNameVisible(true);
         worker.setHomeHeartPos(worldPosition);
         worker.setWorkerJob(job);
+        worker.setPersistenceRequired();
 
         serverLevel.addFreshEntity(worker);
         hiredWorkers.add(worker.getUUID());
