@@ -2,6 +2,8 @@ package com.cris.modworkers.entity;
 
 import com.cris.modworkers.worker.WorkerJob;
 import com.cris.modworkers.worker.ai.FishGoal;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -31,6 +34,7 @@ import javax.annotation.Nullable;
 
 public class WorkerEntity extends PathfinderMob {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final EntityDataAccessor<Integer> DATA_JOB =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_FISHING =
@@ -160,6 +164,18 @@ public class WorkerEntity extends PathfinderMob {
     }
 
     @Override
+    public void die(DamageSource source) {
+        LOGGER.info("Worker {} DIED from {} at {},{},{}", getCustomName(), source.getMsgId(), getX(), getY(), getZ());
+        super.die(source);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        LOGGER.info("Worker {} REMOVED reason={} at {},{},{}", getCustomName(), reason, getX(), getY(), getZ());
+        super.remove(reason);
+    }
+
+    @Override
     protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(serverLevel, source, recentlyHit);
         for (int i = 0; i < INVENTORY_SIZE; i++) {
@@ -199,10 +215,11 @@ public class WorkerEntity extends PathfinderMob {
         inputStoragePos = loadBlockPos(tag, "InputStorage");
         outputStoragePos = loadBlockPos(tag, "OutputStorage");
 
-        // Move above banner to avoid suffocation on reload
         if (workTargetPos != null) {
             setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
         }
+        LOGGER.info("Worker {} loaded at {},{},{} job={} workTarget={}",
+                getCustomName(), getX(), getY(), getZ(), getWorkerJob(), workTargetPos);
     }
 
     // --- Tool in hand (slot 0 = equipped tool) ---
