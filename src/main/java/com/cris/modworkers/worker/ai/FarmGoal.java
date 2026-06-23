@@ -23,6 +23,7 @@ import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
+import java.util.List;
 
 public class FarmGoal extends Goal {
 
@@ -107,7 +108,20 @@ public class FarmGoal extends Goal {
             return;
         }
 
-        // Priority 2: Restock seeds from input chest
+        // Priority 2: Pick up nearby items from the ground
+        if (worker.hasInventorySpace()) {
+            if (pickupNearbyItems(serverLevel)) return;
+            // Walk toward items within work area
+            net.minecraft.world.entity.item.ItemEntity nearItem = findNearestItemInArea(serverLevel);
+            if (nearItem != null) {
+                if (!worker.getNavigation().isInProgress()) {
+                    worker.getNavigation().moveTo(nearItem.getX(), nearItem.getY(), nearItem.getZ(), 1.0);
+                }
+                return;
+            }
+        }
+
+        // Priority 3: Restock seeds from input chest
         if (!hasSeeds() && worker.getInputStoragePos() != null && restockCooldown <= 0) {
             handleRestock(serverLevel);
             return;
@@ -222,8 +236,14 @@ public class FarmGoal extends Goal {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) return;
 
-        // Drop resources and pick them up
-        Block.dropResources(state, level, pos);
+        // Don't harvest if inventory is full
+        if (!worker.hasInventorySpace()) return;
+
+        // Collect drops directly into inventory
+        List<ItemStack> drops = Block.getDrops(state, level, pos, null);
+        for (ItemStack drop : drops) {
+            worker.addItemToInventory(drop);
+        }
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 
         // Try to replant immediately
@@ -393,6 +413,48 @@ public class FarmGoal extends Goal {
         } else {
             worker.startResting();
         }
+    }
+
+    // --- Pickup ---
+
+    private boolean pickupNearbyItems(ServerLevel level) {
+        List<net.minecraft.world.entity.item.ItemEntity> items = level.getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(worker.blockPosition()).inflate(3));
+        boolean pickedAny = false;
+        for (net.minecraft.world.entity.item.ItemEntity itemEntity : items) {
+            if (!worker.hasInventorySpace()) break;
+            ItemStack remaining = worker.addItemToInventory(itemEntity.getItem().copy());
+            if (remaining.isEmpty()) {
+                itemEntity.discard();
+                pickedAny = true;
+            } else if (remaining.getCount() < itemEntity.getItem().getCount()) {
+                itemEntity.setItem(remaining);
+                pickedAny = true;
+            }
+        }
+        return pickedAny;
+    }
+
+    @Nullable
+    private net.minecraft.world.entity.item.ItemEntity findNearestItemInArea(ServerLevel level) {
+        // Search in a wide radius but only accept items within the work area
+        List<net.minecraft.world.entity.item.ItemEntity> items = level.getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(worker.blockPosition()).inflate(64));
+        net.minecraft.world.entity.item.ItemEntity nearest = null;
+        double nearestDist = Double.MAX_VALUE;
+        for (net.minecraft.world.entity.item.ItemEntity item : items) {
+            int ix = (int) Math.floor(item.getX());
+            int iz = (int) Math.floor(item.getZ());
+            if (worker.hasWorkArea() && !worker.isInWorkArea(ix, iz)) continue;
+            double dist = worker.distanceToSqr(item);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = item;
+            }
+        }
+        return nearest;
     }
 
     // --- Helpers ---

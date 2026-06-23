@@ -8,13 +8,17 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.slf4j.Logger;
@@ -140,9 +144,11 @@ public class FishGoal extends Goal {
         ItemStack rod = findFishingRod();
         if (rod.isEmpty()) return;
 
-        ItemStack caught = generateCatch();
-        worker.addItemToInventory(caught);
-        LOGGER.debug("{} caught {}", worker.getCustomName(), caught.getItem());
+        List<ItemStack> caught = generateCatch(serverLevel);
+        for (ItemStack item : caught) {
+            worker.addItemToInventory(item);
+        }
+        LOGGER.info("{} caught {} items", worker.getCustomName(), caught.size());
 
         // Damage the rod
         if (rod.isDamageableItem()) {
@@ -163,14 +169,19 @@ public class FishGoal extends Goal {
         }
     }
 
-    private ItemStack generateCatch() {
-        int roll = worker.getRandom().nextInt(100);
-        if (roll < 55) return new ItemStack(Items.COD);
-        if (roll < 80) return new ItemStack(Items.SALMON);
-        if (roll < 90) return new ItemStack(Items.TROPICAL_FISH);
-        if (roll < 95) return new ItemStack(Items.PUFFERFISH);
-        if (roll < 98) return new ItemStack(Items.BONE);
-        return new ItemStack(Items.LILY_PAD);
+    private List<ItemStack> generateCatch(ServerLevel level) {
+        ResourceLocation lootId = ResourceLocation.withDefaultNamespace("gameplay/fishing");
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, lootId));
+
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, worker.position())
+                .withParameter(LootContextParams.TOOL, findFishingRod())
+                .withParameter(LootContextParams.THIS_ENTITY, worker)
+                .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, null)
+                .create(LootContextParamSets.FISHING);
+
+        return table.getRandomItems(params);
     }
 
     private ItemStack findFishingRod() {
@@ -214,9 +225,9 @@ public class FishGoal extends Goal {
         }
 
         var inv = worker.getInventory();
-        for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+        for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
             ItemStack stack = inv.getStackInSlot(i);
-            if (stack.isEmpty() || stack.getItem() instanceof FishingRodItem) continue;
+            if (stack.isEmpty()) continue;
             ItemStack remaining = stack.copy();
             for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
                 remaining = handler.insertItem(slot, remaining, false);

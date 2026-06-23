@@ -263,9 +263,8 @@ public class WorkerEntity extends PathfinderMob {
     }
 
     public boolean hasInventorySpace() {
-        for (int i = 0; i < INVENTORY_SIZE; i++) {
-            if (inventory.getStackInSlot(i).isEmpty() ||
-                    inventory.getStackInSlot(i).getCount() < inventory.getStackInSlot(i).getMaxStackSize()) {
+        for (int i = 2; i < INVENTORY_SIZE; i++) {
+            if (inventory.getStackInSlot(i).isEmpty()) {
                 return true;
             }
         }
@@ -407,6 +406,14 @@ public class WorkerEntity extends PathfinderMob {
                 setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());
             }
 
+            // Morning deposit: all workers dump inventory to output chest at dawn
+            if (level() instanceof ServerLevel sl) {
+                long dayTime = sl.getDayTime() % 24000;
+                if (dayTime == 0 && outputStoragePos != null && hasItemsInInventory()) {
+                    morningDeposit(sl);
+                }
+            }
+
             if (resting) {
                 getNavigation().stop();
                 if (level() instanceof ServerLevel sl && sl.getGameTime() % 40 == 0) {
@@ -418,6 +425,24 @@ public class WorkerEntity extends PathfinderMob {
 
             enforceRange();
         }
+    }
+
+    private void morningDeposit(ServerLevel level) {
+        net.neoforged.neoforge.items.IItemHandler handler = level.getCapability(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, outputStoragePos, null);
+        if (handler == null) return;
+
+        for (int i = 2; i < INVENTORY_SIZE; i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (stack.isEmpty()) continue;
+            // Farmers keep seeds in slot 1, not in inventory
+            ItemStack remaining = stack.copy();
+            for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
+                remaining = handler.insertItem(slot, remaining, false);
+            }
+            inventory.setStackInSlot(i, remaining);
+        }
+        LOGGER.info("{} morning deposit completed", getCustomName());
     }
 
     private int cachedMinX, cachedMinZ, cachedMaxX, cachedMaxZ;
