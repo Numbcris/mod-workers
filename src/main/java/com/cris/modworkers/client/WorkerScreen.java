@@ -3,6 +3,7 @@ package com.cris.modworkers.client;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.menu.WorkerMenu;
 import com.cris.modworkers.network.AssignJobPayload;
+import com.cris.modworkers.network.SetCropPayload;
 import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,7 +11,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -30,6 +30,16 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
     private Button foresterBtn;
     private Button farmerBtn;
     private Button minerBtn;
+
+    // Crop selector buttons (visible when job = FARMER)
+    private Button[] cropButtons;
+    private static final String[] CROP_IDS = {
+            "minecraft:wheat_seeds", "minecraft:carrot", "minecraft:potato", "minecraft:beetroot_seeds"
+    };
+    private static final String[] CROP_KEYS = {
+            "gui.modworkers.crop.wheat", "gui.modworkers.crop.carrot",
+            "gui.modworkers.crop.potato", "gui.modworkers.crop.beetroot"
+    };
 
     public WorkerScreen(WorkerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -92,6 +102,18 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         minerBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.miner.tooltip")));
         addRenderableWidget(minerBtn);
 
+        // Crop selector for farmers
+        int cropY = y + 48;
+        int cropBtnW = 38;
+        int cropGap = 2;
+        cropButtons = new Button[CROP_IDS.length];
+        for (int i = 0; i < CROP_IDS.length; i++) {
+            final String cropId = CROP_IDS[i];
+            cropButtons[i] = Button.builder(Component.translatable(CROP_KEYS[i]), b -> selectCrop(cropId))
+                    .bounds(x + 8 + i * (cropBtnW + cropGap), cropY, cropBtnW, 18).build();
+            addRenderableWidget(cropButtons[i]);
+        }
+
         switchTab(Tab.INVENTORY);
     }
 
@@ -99,19 +121,29 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         this.currentTab = tab;
         boolean isJob = tab == Tab.JOB;
         boolean isInv = tab == Tab.INVENTORY;
+        boolean isFarmer = this.menu.getWorker().getWorkerJob() == WorkerJob.FARMER;
 
-        noneBtn.visible = isJob;
-        fisherBtn.visible = isJob;
-        loggerBtn.visible = isJob;
-        foresterBtn.visible = isJob;
-        farmerBtn.visible = isJob;
-        minerBtn.visible = isJob;
+        noneBtn.visible = isJob && !isFarmer;
+        fisherBtn.visible = isJob && !isFarmer;
+        loggerBtn.visible = isJob && !isFarmer;
+        foresterBtn.visible = isJob && !isFarmer;
+        farmerBtn.visible = isJob && !isFarmer;
+        minerBtn.visible = isJob && !isFarmer;
+
+        for (Button btn : cropButtons) {
+            btn.visible = isJob && isFarmer;
+        }
 
         this.menu.setWorkerSlotsActive(isInv);
     }
 
     private void assignJob(WorkerJob job) {
         PacketDistributor.sendToServer(new AssignJobPayload(this.menu.getWorker().getId(), job.ordinal()));
+        this.minecraft.player.closeContainer();
+    }
+
+    private void selectCrop(String cropId) {
+        PacketDistributor.sendToServer(new SetCropPayload(this.menu.getWorker().getId(), cropId));
         this.minecraft.player.closeContainer();
     }
 
@@ -142,27 +174,37 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         graphics.fill(x + imageWidth - 1, y + 1, x + imageWidth, y + imageHeight, 0xFF555555);
 
         if (currentTab == Tab.INVENTORY) {
-            // Tool slot (slot 0) with highlighted border
+            // Tool slot (slot 0) with gold border
             Slot toolSlot = this.menu.getSlot(0);
             if (toolSlot.isActive()) {
-                // Gold border around tool slot
                 int tsx = x + toolSlot.x - 2;
                 int tsy = y + toolSlot.y - 2;
                 graphics.fill(tsx, tsy, tsx + 20, tsy + 20, 0xFFC8A832);
                 drawSlotBg(graphics, x + toolSlot.x - 1, y + toolSlot.y - 1);
             }
 
-            // Regular inventory slots (1-8)
-            for (int i = 1; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            // Slot 1 (seed/spare) with colored border
+            Slot slot1 = this.menu.getSlot(1);
+            if (slot1.isActive()) {
+                WorkerJob wj = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
+                int borderColor = wj == WorkerJob.FARMER ? 0xFF4CAF50 : 0xFF6688AA;
+                int s1x = x + slot1.x - 2;
+                int s1y = y + slot1.y - 2;
+                graphics.fill(s1x, s1y, s1x + 20, s1y + 20, borderColor);
+                drawSlotBg(graphics, x + slot1.x - 1, y + slot1.y - 1);
+            }
+
+            // Regular inventory slots (2-9)
+            for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
                 Slot slot = this.menu.getSlot(i);
                 if (slot.isActive()) {
                     drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
                 }
             }
 
-            // Vertical separator between tool and inventory
-            graphics.fill(x + 29, y + 32, x + 30, y + 68, 0xFF555555);
-            graphics.fill(x + 30, y + 32, x + 31, y + 68, 0xFFFFFFFF);
+            // Vertical separator between tool/seed and inventory
+            graphics.fill(x + 29, y + 30, x + 30, y + 70, 0xFF555555);
+            graphics.fill(x + 30, y + 30, x + 31, y + 70, 0xFFFFFFFF);
         }
 
         // Player inventory slot backgrounds
@@ -211,13 +253,20 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                         8, 28, 0xAA4040, false);
             }
 
-            graphics.drawString(this.font,
-                    Component.translatable("gui.modworkers.assign_job"),
-                    8, 38, 0x404040, false);
-        } else if (currentTab == Tab.INVENTORY) {
-            graphics.drawString(this.font,
-                    Component.translatable("gui.modworkers.tool_label"),
-                    8, 28, 0x404040, false);
+            boolean isFarmer = job == WorkerJob.FARMER;
+            if (isFarmer) {
+                String cropId = worker.getCropItem();
+                Component cropName = cropId.isEmpty()
+                        ? Component.translatable("gui.modworkers.crop.none")
+                        : Component.translatable("gui.modworkers.crop." + cropId.replace("minecraft:", "").replace("_seeds", "").replace("beetroot_seeds", "beetroot"));
+                graphics.drawString(this.font,
+                        Component.translatable("gui.modworkers.select_crop"),
+                        8, 38, 0x404040, false);
+            } else {
+                graphics.drawString(this.font,
+                        Component.translatable("gui.modworkers.assign_job"),
+                        8, 38, 0x404040, false);
+            }
         }
 
         // Player inventory label
@@ -228,5 +277,27 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderTooltip(graphics, mouseX, mouseY);
+
+        // Custom tooltips for special slots when empty
+        if (currentTab == Tab.INVENTORY) {
+            renderSlotTooltip(graphics, mouseX, mouseY, 0,
+                    Component.translatable("gui.modworkers.tool_slot_tooltip"));
+
+            WorkerJob wj = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
+            Component slot1Tip = wj == WorkerJob.FARMER
+                    ? Component.translatable("gui.modworkers.seed_slot_tooltip")
+                    : Component.translatable("gui.modworkers.spare_slot_tooltip");
+            renderSlotTooltip(graphics, mouseX, mouseY, 1, slot1Tip);
+        }
+    }
+
+    private void renderSlotTooltip(GuiGraphics graphics, int mouseX, int mouseY, int slotIndex, Component tooltip) {
+        Slot slot = this.menu.getSlot(slotIndex);
+        if (!slot.isActive() || slot.hasItem()) return;
+        int sx = this.leftPos + slot.x;
+        int sy = this.topPos + slot.y;
+        if (mouseX >= sx && mouseX < sx + 16 && mouseY >= sy && mouseY < sy + 16) {
+            graphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
+        }
     }
 }

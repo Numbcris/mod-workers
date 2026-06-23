@@ -62,17 +62,21 @@ public class WorkerMenu extends AbstractContainerMenu {
         this.worker = worker;
         this.data = data;
 
-        // Worker inventory: slot 0 = tool slot (left), slots 1-8 = general (right, 2 rows of 4)
+        // Worker inventory: slot 0 = tool, slot 1 = seed/spare, slots 2-9 = general
         var inv = worker.getInventory();
         // Slot 0: tool
-        ToggleableSlot toolSlot = new ToggleableSlot(inv, 0, 8, 38);
+        ToggleableSlot toolSlot = new ToggleableSlot(inv, 0, 8, 32, worker);
         workerSlots.add(toolSlot);
         addSlot(toolSlot);
-        // Slots 1-8: general inventory (2 rows of 4)
-        for (int i = 1; i < WorkerEntity.INVENTORY_SIZE; i++) {
-            int col = (i - 1) % 4;
-            int row = (i - 1) / 4;
-            ToggleableSlot slot = new ToggleableSlot(inv, i, 36 + col * 18, 32 + row * 18);
+        // Slot 1: seed/spare
+        ToggleableSlot seedSlot = new ToggleableSlot(inv, 1, 8, 52, worker);
+        workerSlots.add(seedSlot);
+        addSlot(seedSlot);
+        // Slots 2-9: general inventory (2 rows of 4)
+        for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            int col = (i - 2) % 4;
+            int row = (i - 2) / 4;
+            ToggleableSlot slot = new ToggleableSlot(inv, i, 36 + col * 18, 32 + row * 18, worker);
             workerSlots.add(slot);
             addSlot(slot);
         }

@@ -175,13 +175,19 @@ public class FishGoal extends Goal {
 
     private ItemStack findFishingRod() {
         var inv = worker.getInventory();
-        ItemStack tool = inv.getStackInSlot(0);
+        ItemStack tool = inv.getStackInSlot(WorkerEntity.TOOL_SLOT);
         if (tool.getItem() instanceof FishingRodItem) return tool;
-        for (int i = 1; i < WorkerEntity.INVENTORY_SIZE; i++) {
+        ItemStack spare = inv.getStackInSlot(WorkerEntity.SECONDARY_SLOT);
+        if (spare.getItem() instanceof FishingRodItem) {
+            inv.setStackInSlot(WorkerEntity.SECONDARY_SLOT, inv.getStackInSlot(WorkerEntity.TOOL_SLOT));
+            inv.setStackInSlot(WorkerEntity.TOOL_SLOT, spare);
+            return spare;
+        }
+        for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
             ItemStack stack = inv.getStackInSlot(i);
             if (stack.getItem() instanceof FishingRodItem) {
-                inv.setStackInSlot(i, inv.getStackInSlot(0));
-                inv.setStackInSlot(0, stack);
+                inv.setStackInSlot(i, inv.getStackInSlot(WorkerEntity.TOOL_SLOT));
+                inv.setStackInSlot(WorkerEntity.TOOL_SLOT, stack);
                 return stack;
             }
         }

@@ -57,6 +57,13 @@
   "gui.modworkers.job.forester.tooltip": "Assign as forester — plants saplings in the work area",
   "gui.modworkers.job.farmer.tooltip": "Assign as farmer — tends crops (coming soon)",
   "gui.modworkers.job.miner.tooltip": "Assign as miner — mines ores underground (coming soon)",
+
+  "gui.modworkers.select_crop": "Select crop to plant:",
+  "gui.modworkers.crop.none": "No crop selected",
+  "gui.modworkers.crop.wheat": "Wheat",
+  "gui.modworkers.crop.carrot": "Carrot",
+  "gui.modworkers.crop.potato": "Potato",
+  "gui.modworkers.crop.beetroot": "Beet",
   "gui.modworkers.close": "Close",
   "gui.modworkers.show_range": "Show Range",
   "gui.modworkers.hide_range": "Hide Range",
@@ -65,6 +72,9 @@
   "gui.modworkers.tab.inventory": "Inventory",
   "gui.modworkers.tool_slot": "Tool ↓        Inventory ↓",
   "gui.modworkers.tool_label": "Tool",
+  "gui.modworkers.tool_slot_tooltip": "Tool slot — place the worker's tool here",
+  "gui.modworkers.seed_slot_tooltip": "Seed slot — seeds to plant",
+  "gui.modworkers.spare_slot_tooltip": "Spare slot — backup tool when the main one breaks",
 
   "gui.modworkers.storage_assign_title": "Assign Storage",
   "gui.modworkers.storage_for": "Storage for %s",

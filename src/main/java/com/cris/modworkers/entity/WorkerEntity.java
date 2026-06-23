@@ -1,6 +1,7 @@
 package com.cris.modworkers.entity;
 
 import com.cris.modworkers.worker.WorkerJob;
+import com.cris.modworkers.worker.ai.FarmGoal;
 import com.cris.modworkers.worker.ai.FishGoal;
 import com.cris.modworkers.worker.ai.ForestGoal;
 import com.cris.modworkers.worker.ai.LogGoal;
@@ -48,7 +49,7 @@ public class WorkerEntity extends PathfinderMob {
     private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_INPUT_STORAGE =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
-    public static final int INVENTORY_SIZE = 9;
+    public static final int INVENTORY_SIZE = 10;
 
     @Nullable private BlockPos homeHeartPos;
     @Nullable private BlockPos workTargetPos;
@@ -59,6 +60,7 @@ public class WorkerEntity extends PathfinderMob {
     private int areaColorIndex = 0;
     private boolean resting = false;
     private boolean areaCleanedUp = false;
+    private String cropItem = "";
 
     private final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SIZE);
 
@@ -80,6 +82,7 @@ public class WorkerEntity extends PathfinderMob {
         this.goalSelector.addGoal(1, new FishGoal(this));
         this.goalSelector.addGoal(2, new LogGoal(this));
         this.goalSelector.addGoal(3, new ForestGoal(this));
+        this.goalSelector.addGoal(4, new FarmGoal(this));
         this.goalSelector.addGoal(5, new RestAtBaseGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -240,6 +243,19 @@ public class WorkerEntity extends PathfinderMob {
         return (int) (encoded >> 32);
     }
 
+    public static final int TOOL_SLOT = 0;
+    public static final int SECONDARY_SLOT = 1;
+
+    // --- Crop ---
+
+    public String getCropItem() {
+        return cropItem;
+    }
+
+    public void setCropItem(String item) {
+        this.cropItem = item != null ? item : "";
+    }
+
     // --- Inventory ---
 
     public ItemStackHandler getInventory() {
@@ -323,7 +339,20 @@ public class WorkerEntity extends PathfinderMob {
         getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.25);
         setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
         if (tag.contains("WorkerInventory")) {
-            inventory.deserializeNBT(registryAccess(), tag.getCompound("WorkerInventory"));
+            CompoundTag invTag = tag.getCompound("WorkerInventory");
+            int savedSize = invTag.contains("Size") ? invTag.getInt("Size") : INVENTORY_SIZE;
+            if (savedSize < INVENTORY_SIZE) {
+                // Migrate: load into temp handler, copy to current
+                ItemStackHandler temp = new ItemStackHandler(savedSize);
+                temp.deserializeNBT(registryAccess(), invTag);
+                // Slot 0 stays as tool. Shift old slots 1+ to new slots 2+ to make room for seed/spare slot
+                inventory.setStackInSlot(0, temp.getStackInSlot(0));
+                for (int i = 1; i < savedSize; i++) {
+                    inventory.setStackInSlot(i + 1, temp.getStackInSlot(i));
+                }
+            } else {
+                inventory.deserializeNBT(registryAccess(), invTag);
+            }
         }
         homeHeartPos = loadBlockPos(tag, "Home");
         workTargetPos = loadBlockPos(tag, "WorkTarget");
@@ -339,6 +368,7 @@ public class WorkerEntity extends PathfinderMob {
             }
         }
         areaColorIndex = tag.getInt("AreaColorIndex");
+        cropItem = tag.getString("CropItem");
 
         if (workTargetPos != null) {
             setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
@@ -474,6 +504,9 @@ public class WorkerEntity extends PathfinderMob {
             tag.putLongArray("WorkArea", workArea.stream().mapToLong(Long::longValue).toArray());
         }
         tag.putInt("AreaColorIndex", areaColorIndex);
+        if (!cropItem.isEmpty()) {
+            tag.putString("CropItem", cropItem);
+        }
     }
 
 
