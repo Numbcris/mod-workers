@@ -33,6 +33,8 @@ public class WorkerEntity extends PathfinderMob {
 
     private static final EntityDataAccessor<Integer> DATA_JOB =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_FISHING =
+            SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int INVENTORY_SIZE = 9;
 
@@ -67,6 +69,15 @@ public class WorkerEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_JOB, WorkerJob.NONE.ordinal());
+        builder.define(DATA_FISHING, false);
+    }
+
+    public boolean isFishing() {
+        return this.entityData.get(DATA_FISHING);
+    }
+
+    public void setFishing(boolean fishing) {
+        this.entityData.set(DATA_FISHING, fishing);
     }
 
     // --- Job ---
@@ -165,6 +176,21 @@ public class WorkerEntity extends PathfinderMob {
         return false;
     }
 
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        // Stop riding on load — SeatEntity doesn't persist
+        stopRiding();
+        setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
+        if (tag.contains("WorkerInventory")) {
+            inventory.deserializeNBT(registryAccess(), tag.getCompound("WorkerInventory"));
+        }
+        homeHeartPos = loadBlockPos(tag, "Home");
+        workTargetPos = loadBlockPos(tag, "WorkTarget");
+        inputStoragePos = loadBlockPos(tag, "InputStorage");
+        outputStoragePos = loadBlockPos(tag, "OutputStorage");
+    }
+
     // --- Tool in hand (slot 0 = equipped tool) ---
 
     @Override
@@ -209,18 +235,7 @@ public class WorkerEntity extends PathfinderMob {
         saveBlockPos(tag, "OutputStorage", outputStoragePos);
     }
 
-    @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
-        if (tag.contains("WorkerInventory")) {
-            inventory.deserializeNBT(registryAccess(), tag.getCompound("WorkerInventory"));
-        }
-        homeHeartPos = loadBlockPos(tag, "Home");
-        workTargetPos = loadBlockPos(tag, "WorkTarget");
-        inputStoragePos = loadBlockPos(tag, "InputStorage");
-        outputStoragePos = loadBlockPos(tag, "OutputStorage");
-    }
+
 
     private void saveBlockPos(CompoundTag tag, String prefix, @Nullable BlockPos pos) {
         if (pos != null) {

@@ -6,6 +6,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.util.Mth;
 
 public class WorkerModel extends HumanoidModel<WorkerEntity> {
 
@@ -24,6 +25,19 @@ public class WorkerModel extends HumanoidModel<WorkerEntity> {
                           float ageInTicks, float netHeadYaw, float headPitch) {
         this.young = false;
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+
+        // Custom fishing pose: right arm holds rod forward with a gentle bob
+        if (entity.isFishing()) {
+            float bob = Mth.sin(ageInTicks * 0.05f) * 0.05f;
+            // Right arm: extended forward and slightly down (like holding a rod)
+            this.rightArm.xRot = -0.8f + bob;
+            this.rightArm.yRot = -0.2f;
+            this.rightArm.zRot = 0.0f;
+            // Left arm: relaxed on lap
+            this.leftArm.xRot = -0.5f;
+            this.leftArm.yRot = 0.2f;
+            this.leftArm.zRot = 0.0f;
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -49,7 +63,6 @@ public class WorkerModel extends HumanoidModel<WorkerEntity> {
                 CubeListBuilder.create(),
                 PartPose.ZERO);
 
-        // Body, arms, legs: keep HumanoidModel defaults (already in mesh)
         return LayerDefinition.create(mesh, 64, 64);
     }
 }

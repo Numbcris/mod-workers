@@ -63,6 +63,7 @@ public class FishGoal extends Goal {
     public void stop() {
         worker.getNavigation().stop();
         worker.stopRiding();
+        worker.setFishing(false);
         isSeated = false;
     }
 
@@ -96,6 +97,7 @@ public class FishGoal extends Goal {
             worker.getNavigation().stop();
             sitOnBanner(serverLevel, bannerPos);
             isSeated = true;
+            worker.setFishing(true);
             waterPos = getWaterFromFacing(bannerPos);
         }
 
@@ -108,13 +110,6 @@ public class FishGoal extends Goal {
             worker.yBodyRot = yaw;
             worker.yHeadRot = yaw;
             worker.setXRot(10);
-        }
-
-        // Periodic "casting" swing while fishing
-        if (swingCooldown > 0) swingCooldown--;
-        if (swingCooldown <= 0) {
-            worker.swing(InteractionHand.MAIN_HAND, true);
-            swingCooldown = 60;
         }
 
         // Fish!
@@ -165,8 +160,7 @@ public class FishGoal extends Goal {
             }
         }
 
-        // Swing arm + splash particles
-        worker.swing(InteractionHand.MAIN_HAND, true);
+        // Splash particles
         if (waterPos != null) {
             serverLevel.sendParticles(ParticleTypes.SPLASH,
                     waterPos.getX() + 0.5, waterPos.getY() + 1.0, waterPos.getZ() + 0.5,
