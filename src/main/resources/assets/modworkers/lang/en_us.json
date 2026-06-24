@@ -109,6 +109,7 @@
   "gui.modworkers.select_miner": "Select a miner to summon:",
   "message.modworkers.needs_fishing_rod": "%s needs a fishing rod to fish!",
   "message.modworkers.banner_direction": "Banner direction: %s",
+  "message.modworkers.needs_water": "Fishing Banner needs adjacent water!",
   "message.modworkers.one_heart_only": "Only one City Heart is allowed per world!",
 
   "item.modworkers.notebook": "Worker Notebook",

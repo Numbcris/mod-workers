@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DGD",
+    "GCG",
+    "DGD"
+  ],
+  "key": {
+    "D": { "item": "minecraft:diamond" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "C": { "item": "minecraft:copper_block" }
+  },
+  "result": {
+    "id": "modworkers:city_heart",
+    "count": 1
+  }
+}

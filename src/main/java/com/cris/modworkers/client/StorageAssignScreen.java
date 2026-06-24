@@ -93,19 +93,16 @@ public class StorageAssignScreen extends Screen {
         ModTheme.drawPanel(graphics, x, y, PANEL_WIDTH, PANEL_HEIGHT);
 
         // Title
-        graphics.drawCenteredString(this.font,
-                Component.translatable("gui.modworkers.storage_for", workerName),
-                x + PANEL_WIDTH / 2, y + 7, ModTheme.TEXT_DARK);
+        Component title = Component.translatable("gui.modworkers.storage_for", workerName);
+        graphics.drawString(this.font, title, x + (PANEL_WIDTH - this.font.width(title)) / 2, y + 7, ModTheme.TEXT_DARK, false);
 
         // Instruction
-        graphics.drawCenteredString(this.font,
-                Component.translatable("gui.modworkers.storage_mode"),
-                x + PANEL_WIDTH / 2, y + 30, ModTheme.TEXT_MID);
+        Component mode = Component.translatable("gui.modworkers.storage_mode");
+        graphics.drawString(this.font, mode, x + (PANEL_WIDTH - this.font.width(mode)) / 2, y + 30, ModTheme.TEXT_MID, false);
 
         // Storage position info
-        graphics.drawCenteredString(this.font,
-                Component.literal("@ " + storagePos.getX() + ", " + storagePos.getY() + ", " + storagePos.getZ()),
-                x + PANEL_WIDTH / 2, y + 42, ModTheme.TEXT_LIGHT);
+        Component posText = Component.literal("@ " + storagePos.getX() + ", " + storagePos.getY() + ", " + storagePos.getZ());
+        graphics.drawString(this.font, posText, x + (PANEL_WIDTH - this.font.width(posText)) / 2, y + 42, ModTheme.TEXT_LIGHT, false);
 
         // Render widgets (buttons) on top
         super.render(graphics, mouseX, mouseY, partialTick);

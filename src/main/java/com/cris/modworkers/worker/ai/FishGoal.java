@@ -95,9 +95,10 @@ public class FishGoal extends Goal {
             return;
         }
 
-        // Stand on the banner
+        // Stand on the banner — snap to center
         if (!isSeated) {
             worker.getNavigation().stop();
+            worker.moveTo(bannerPos.getX() + 0.5, bannerPos.getY() + 1.0, bannerPos.getZ() + 0.5);
             isSeated = true;
             worker.setFishing(true);
             waterPos = getWaterFromFacing(bannerPos);

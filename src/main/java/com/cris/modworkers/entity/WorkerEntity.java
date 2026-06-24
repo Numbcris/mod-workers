@@ -45,6 +45,8 @@ public class WorkerEntity extends PathfinderMob {
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_FISHING =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_RESTING =
+            SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_OUTPUT_STORAGE =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_INPUT_STORAGE =
@@ -95,6 +97,7 @@ public class WorkerEntity extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(DATA_JOB, WorkerJob.NONE.ordinal());
         builder.define(DATA_FISHING, false);
+        builder.define(DATA_RESTING, false);
         builder.define(DATA_OUTPUT_STORAGE, java.util.Optional.empty());
         builder.define(DATA_INPUT_STORAGE, java.util.Optional.empty());
     }
@@ -213,6 +216,7 @@ public class WorkerEntity extends PathfinderMob {
         if (resting) return;
         getNavigation().stop();
         resting = true;
+        this.entityData.set(DATA_RESTING, true);
 
         BlockPos target = outputStoragePos != null ? outputStoragePos
                 : (inputStoragePos != null ? inputStoragePos : homeHeartPos);
@@ -223,6 +227,11 @@ public class WorkerEntity extends PathfinderMob {
 
     public void stopResting() {
         resting = false;
+        this.entityData.set(DATA_RESTING, false);
+    }
+
+    public boolean isRestingClient() {
+        return this.entityData.get(DATA_RESTING);
     }
 
     public int getAreaColorIndex() {
@@ -429,10 +438,6 @@ public class WorkerEntity extends PathfinderMob {
 
             if (resting) {
                 getNavigation().stop();
-                if (level() instanceof ServerLevel sl && sl.getGameTime() % 40 == 0) {
-                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
-                            getX(), getY() + 1.8, getZ(), 3, 0.3, 0.2, 0.3, 0.01);
-                }
                 return;
             }
 

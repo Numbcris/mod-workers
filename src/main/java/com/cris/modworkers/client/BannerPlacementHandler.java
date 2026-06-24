@@ -1,12 +1,16 @@
 package com.cris.modworkers.client;
 
 import com.cris.modworkers.ModWorkers;
+import com.cris.modworkers.block.FishingBannerBlock;
 import com.cris.modworkers.init.ModItems;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,12 +34,12 @@ public class BannerPlacementHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
 
-        // Only active when holding a banner
-        boolean holdingBanner = mc.player.getMainHandItem().is(ModItems.FISHING_BANNER.get())
-                || mc.player.getOffhandItem().is(ModItems.FISHING_BANNER.get())
-                || mc.player.getMainHandItem().is(ModItems.MINING_BANNER.get())
+        boolean holdingFishing = mc.player.getMainHandItem().is(ModItems.FISHING_BANNER.get())
+                || mc.player.getOffhandItem().is(ModItems.FISHING_BANNER.get());
+        boolean holdingMining = mc.player.getMainHandItem().is(ModItems.MINING_BANNER.get())
                 || mc.player.getOffhandItem().is(ModItems.MINING_BANNER.get());
-        if (!holdingBanner) return;
+
+        if (!holdingFishing && !holdingMining) return;
 
         boolean keyIsDown = ModKeybinds.ROTATE_BANNER.isDown();
         if (keyIsDown && !keyWasDown) {
@@ -46,5 +50,16 @@ public class BannerPlacementHandler {
                             .withStyle(ChatFormatting.AQUA), true);
         }
         keyWasDown = keyIsDown;
+
+        // Show warning if fishing banner can't be placed (no water)
+        if (holdingFishing && mc.hitResult instanceof BlockHitResult blockHit
+                && blockHit.getType() == HitResult.Type.BLOCK) {
+            BlockPos placePos = blockHit.getBlockPos().relative(blockHit.getDirection());
+            if (!FishingBannerBlock.hasAdjacentWater(mc.level, placePos)) {
+                mc.player.displayClientMessage(
+                        Component.translatable("message.modworkers.needs_water")
+                                .withStyle(ChatFormatting.RED), true);
+            }
+        }
     }
 }

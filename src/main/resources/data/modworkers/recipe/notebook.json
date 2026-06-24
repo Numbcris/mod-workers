@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "LB ",
+    " F "
+  ],
+  "key": {
+    "L": { "item": "minecraft:leather" },
+    "B": { "item": "minecraft:book" },
+    "F": { "item": "minecraft:feather" }
+  },
+  "result": {
+    "id": "modworkers:notebook",
+    "count": 1
+  }
+}

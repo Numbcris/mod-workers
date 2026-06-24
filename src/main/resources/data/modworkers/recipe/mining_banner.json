@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "WSW",
+    "TST"
+  ],
+  "key": {
+    "W": { "item": "minecraft:gray_wool" },
+    "S": { "item": "minecraft:stick" },
+    "T": { "item": "minecraft:string" }
+  },
+  "result": {
+    "id": "modworkers:mining_banner",
+    "count": 1
+  }
+}
