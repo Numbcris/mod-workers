@@ -71,6 +71,7 @@
   "gui.modworkers.range.tooltip": "Mostrar/ocultar el contorno del rango del Corazón",
   "gui.modworkers.tab.job": "Trabajo",
   "gui.modworkers.tab.inventory": "Inventario",
+  "gui.modworkers.tab.crop": "Cultivo",
   "gui.modworkers.tool_slot": "Herramienta ↓   Inventario ↓",
   "gui.modworkers.tool_label": "Herram.",
   "gui.modworkers.tool_slot_tooltip": "Slot de herramienta — poné la herramienta acá",
@@ -107,6 +108,31 @@
   "gui.modworkers.select_miner": "Elegí un minero para invocar:",
   "message.modworkers.needs_fishing_rod": "¡%s necesita una caña de pescar!",
   "message.modworkers.banner_direction": "Dirección del banderín: %s",
+  "message.modworkers.one_heart_only": "¡Solo se permite un Corazón de la Ciudad por mundo!",
+
+  "item.modworkers.notebook": "Libreta de Trabajadores",
+  "gui.modworkers.notebook_title": "Libreta de Trabajadores",
+  "gui.modworkers.notebook_empty": "No hay eventos registrados.",
+
+  "gui.modworkers.tab_alerts": "Alertas (%d)",
+  "gui.modworkers.tab_workers": "Trabajadores (%d)",
+  "gui.modworkers.no_alerts": "Sin alertas — ¡todo funciona bien!",
+  "gui.modworkers.no_workers_found": "No se encontraron trabajadores cerca.",
+
+  "alert.modworkers.tool_broke": "¡se rompió %s!",
+  "alert.modworkers.worker_died": "murió (%s)",
+
+  "status.modworkers.working": "trabajando",
+  "status.modworkers.idle": "idle",
+  "status.modworkers.unassigned": "sin asignar",
+
+  "problem.modworkers.no_job": "sin trabajo asignado",
+  "problem.modworkers.no_tool": "¡sin herramienta!",
+  "problem.modworkers.no_storage": "¡sin cofre asignado!",
+  "problem.modworkers.inventory_full": "¡inventario lleno!",
+  "problem.modworkers.no_crop_selected": "¡sin cultivo seleccionado!",
+  "problem.modworkers.no_banner": "¡sin banderín asignado!",
+  "problem.modworkers.no_work": "nada que hacer",
 
   "key.categories.modworkers": "Mod Workers",
   "key.modworkers.rotate_banner": "Rotar Banderín"

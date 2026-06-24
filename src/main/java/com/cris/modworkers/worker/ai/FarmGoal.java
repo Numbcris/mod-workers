@@ -259,7 +259,6 @@ public class FarmGoal extends Goal {
             }
         }
 
-        LOGGER.info("{} harvested crop at {}", worker.getCustomName(), pos);
     }
 
     private void doPlant(ServerLevel level, BlockPos pos) {
@@ -291,6 +290,7 @@ public class FarmGoal extends Goal {
             hoe.setDamageValue(hoe.getDamageValue() + 1);
             if (hoe.getDamageValue() >= hoe.getMaxDamage()) {
                 worker.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+                    worker.logAlert("tool_broke", "hoe");
             }
         }
     }

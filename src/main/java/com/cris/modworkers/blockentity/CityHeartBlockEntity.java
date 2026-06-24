@@ -163,6 +163,13 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
 
     public void tickServer(ServerLevel serverLevel) {
         if (serverLevel.getGameTime() % 100 != 0) return; // every 5 seconds
+
+        // Ensure this heart is registered in CityManager
+        com.cris.modworkers.city.CityManager cm = com.cris.modworkers.city.CityManager.get(serverLevel);
+        if (!cm.hasHeart() || !cm.getHeartPos().equals(worldPosition)) {
+            cm.setHeartPos(worldPosition);
+        }
+
         boolean changed = hiredWorkers.removeIf(uuid -> {
             Entity entity = serverLevel.getEntity(uuid);
             return entity == null || !entity.isAlive();

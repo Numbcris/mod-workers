@@ -29,6 +29,7 @@ public class WorkerMenu extends AbstractContainerMenu {
     private final WorkerEntity worker;
     private final ContainerData data;
     private final List<ToggleableSlot> workerSlots = new ArrayList<>();
+    private final List<ToggleableSlot> playerSlots = new ArrayList<>();
 
     // Client constructor
     public WorkerMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
@@ -84,14 +85,21 @@ public class WorkerMenu extends AbstractContainerMenu {
         // Player inventory
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, 9 + row * 9 + col,
-                        8 + col * 18, 84 + row * 18));
+                ToggleableSlot ps = new ToggleableSlot(
+                        new net.neoforged.neoforge.items.wrapper.InvWrapper(playerInventory),
+                        9 + row * 9 + col, 8 + col * 18, 84 + row * 18);
+                playerSlots.add(ps);
+                addSlot(ps);
             }
         }
 
         // Hotbar
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            ToggleableSlot ps = new ToggleableSlot(
+                    new net.neoforged.neoforge.items.wrapper.InvWrapper(playerInventory),
+                    col, 8 + col * 18, 142);
+            playerSlots.add(ps);
+            addSlot(ps);
         }
 
         addDataSlots(data);
@@ -122,6 +130,12 @@ public class WorkerMenu extends AbstractContainerMenu {
 
     public void setWorkerSlotsActive(boolean active) {
         for (ToggleableSlot slot : workerSlots) {
+            slot.setSlotActive(active);
+        }
+    }
+
+    public void setPlayerSlotsActive(boolean active) {
+        for (ToggleableSlot slot : playerSlots) {
             slot.setSlotActive(active);
         }
     }

@@ -17,11 +17,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
 
-    private enum Tab { JOB, INVENTORY }
+    private enum Tab { JOB, INVENTORY, CROP }
     private Tab currentTab = Tab.INVENTORY;
 
     private Button tabJob;
     private Button tabInventory;
+    private Button tabCrop;
 
     // Job tab buttons
     private Button noneBtn;
@@ -57,12 +58,18 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         int y = this.topPos;
 
         // Tab buttons
+        boolean isFarmer = this.menu.getWorker().getWorkerJob() == WorkerJob.FARMER;
+        int tabW = isFarmer ? 58 : 88;
         tabJob = Button.builder(Component.translatable("gui.modworkers.tab.job"), b -> switchTab(Tab.JOB))
-                .bounds(x, y - 22, 88, 20).build();
+                .bounds(x, y - 22, tabW, 20).build();
         tabInventory = Button.builder(Component.translatable("gui.modworkers.tab.inventory"), b -> switchTab(Tab.INVENTORY))
-                .bounds(x + 88, y - 22, 88, 20).build();
+                .bounds(x + tabW, y - 22, tabW, 20).build();
+        tabCrop = Button.builder(Component.translatable("gui.modworkers.tab.crop"), b -> switchTab(Tab.CROP))
+                .bounds(x + tabW * 2, y - 22, tabW, 20).build();
+        tabCrop.visible = isFarmer;
         addRenderableWidget(tabJob);
         addRenderableWidget(tabInventory);
+        addRenderableWidget(tabCrop);
 
         // Job tab buttons
         WorkerJob currentJob = this.menu.getWorker().getWorkerJob();
@@ -102,7 +109,7 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         minerBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.job.miner.tooltip")));
         addRenderableWidget(minerBtn);
 
-        // Crop selector for farmers
+        // Crop selector (own tab)
         int cropY = y + 48;
         int cropBtnW = 38;
         int cropGap = 2;
@@ -121,20 +128,21 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         this.currentTab = tab;
         boolean isJob = tab == Tab.JOB;
         boolean isInv = tab == Tab.INVENTORY;
-        boolean isFarmer = this.menu.getWorker().getWorkerJob() == WorkerJob.FARMER;
+        boolean isCrop = tab == Tab.CROP;
 
-        noneBtn.visible = isJob && !isFarmer;
-        fisherBtn.visible = isJob && !isFarmer;
-        loggerBtn.visible = isJob && !isFarmer;
-        foresterBtn.visible = isJob && !isFarmer;
-        farmerBtn.visible = isJob && !isFarmer;
-        minerBtn.visible = isJob && !isFarmer;
+        noneBtn.visible = isJob;
+        fisherBtn.visible = isJob;
+        loggerBtn.visible = isJob;
+        foresterBtn.visible = isJob;
+        farmerBtn.visible = isJob;
+        minerBtn.visible = isJob;
 
         for (Button btn : cropButtons) {
-            btn.visible = isJob && isFarmer;
+            btn.visible = isCrop;
         }
 
         this.menu.setWorkerSlotsActive(isInv);
+        this.menu.setPlayerSlotsActive(isInv);
     }
 
     private void assignJob(WorkerJob job) {
@@ -207,11 +215,15 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             graphics.fill(x + 30, y + 30, x + 31, y + 70, 0xFFFFFFFF);
         }
 
-        // Player inventory slot backgrounds
-        int invStart = WorkerEntity.INVENTORY_SIZE;
-        for (int i = invStart; i < this.menu.slots.size(); i++) {
-            Slot slot = this.menu.getSlot(i);
-            drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+        // Player inventory slot backgrounds (only in inventory tab)
+        if (currentTab == Tab.INVENTORY) {
+            int invStart = WorkerEntity.INVENTORY_SIZE;
+            for (int i = invStart; i < this.menu.slots.size(); i++) {
+                Slot slot = this.menu.getSlot(i);
+                if (slot.isActive()) {
+                    drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+                }
+            }
         }
 
         // Separator
@@ -253,24 +265,19 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                         8, 28, 0xAA4040, false);
             }
 
-            boolean isFarmer = job == WorkerJob.FARMER;
-            if (isFarmer) {
-                String cropId = worker.getCropItem();
-                Component cropName = cropId.isEmpty()
-                        ? Component.translatable("gui.modworkers.crop.none")
-                        : Component.translatable("gui.modworkers.crop." + cropId.replace("minecraft:", "").replace("_seeds", "").replace("beetroot_seeds", "beetroot"));
-                graphics.drawString(this.font,
-                        Component.translatable("gui.modworkers.select_crop"),
-                        8, 38, 0x404040, false);
-            } else {
-                graphics.drawString(this.font,
-                        Component.translatable("gui.modworkers.assign_job"),
-                        8, 38, 0x404040, false);
-            }
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.assign_job"),
+                    8, 38, 0x404040, false);
+        } else if (currentTab == Tab.CROP) {
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.select_crop"),
+                    8, 38, 0x404040, false);
         }
 
-        // Player inventory label
-        graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
+        // Player inventory label (only in inventory tab)
+        if (currentTab == Tab.INVENTORY) {
+            graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
+        }
     }
 
     @Override

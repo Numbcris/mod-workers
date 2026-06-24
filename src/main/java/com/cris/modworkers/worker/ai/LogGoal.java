@@ -227,7 +227,7 @@ public class LogGoal extends Goal {
             List<BlockPos> allLogs = floodFillLogs(serverLevel, basePos);
             chopAllLogs(serverLevel, allLogs);
             destroyConnectedLeaves(serverLevel, allLogs);
-
+            
             targetTree = null;
             approachTimer = 0;
             stuckTimer = 0;
@@ -316,6 +316,7 @@ public class LogGoal extends Goal {
                 axe.setDamageValue(axe.getDamageValue() + 1);
                 if (axe.getDamageValue() >= axe.getMaxDamage()) {
                     worker.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+                    worker.logAlert("tool_broke", "axe");
                     return;
                 }
             }

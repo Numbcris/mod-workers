@@ -1,0 +1,95 @@
+package com.cris.modworkers.item;
+
+import com.cris.modworkers.city.WorkerEventLog;
+import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.network.SyncEventsPayload;
+import com.cris.modworkers.worker.WorkerJob;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class NotebookItem extends Item {
+
+    public NotebookItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+            WorkerEventLog log = WorkerEventLog.get(serverLevel);
+
+            // Alerts
+            List<SyncEventsPayload.AlertData> alertData = new ArrayList<>();
+            for (WorkerEventLog.AlertEntry alert : log.getAlerts()) {
+                alertData.add(new SyncEventsPayload.AlertData(
+                        alert.gameTime(), alert.workerName(), alert.alertKey(), alert.detail()));
+            }
+
+            // Worker status
+            List<WorkerEntity> workers = serverLevel.getEntitiesOfClass(WorkerEntity.class,
+                    new AABB(player.blockPosition()).inflate(256));
+            List<SyncEventsPayload.WorkerStatus> statusData = new ArrayList<>();
+            for (WorkerEntity worker : workers) {
+                String name = worker.getCustomName() != null ? worker.getCustomName().getString() : "Worker";
+                String job = worker.getWorkerJob().getId();
+                String status = getWorkerStatus(worker);
+                String problem = getWorkerProblem(worker);
+                statusData.add(new SyncEventsPayload.WorkerStatus(name, job, status, problem));
+            }
+
+            PacketDistributor.sendToPlayer(sp, new SyncEventsPayload(alertData, statusData));
+        }
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+    }
+
+    private String getWorkerStatus(WorkerEntity worker) {
+        if (worker.isResting()) return "idle";
+        if (worker.getWorkerJob() == WorkerJob.NONE) return "unassigned";
+        return "working";
+    }
+
+    private String getWorkerProblem(WorkerEntity worker) {
+        WorkerJob job = worker.getWorkerJob();
+        if (job == WorkerJob.NONE) return "no_job";
+
+        // Check tool
+        if (job == WorkerJob.LOGGER || job == WorkerJob.MINER || job == WorkerJob.FARMER || job == WorkerJob.FISHER) {
+            var inv = worker.getInventory();
+            boolean hasTool = false;
+            for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (!stack.isEmpty() && stack.getMaxDamage() > 0) {
+                    hasTool = true;
+                    break;
+                }
+            }
+            if (!hasTool) return "no_tool";
+        }
+
+        // Check storage
+        if (job != WorkerJob.NONE && worker.getOutputStoragePos() == null && job != WorkerJob.FORESTER) {
+            return "no_storage";
+        }
+
+        if (!worker.hasInventorySpace() && job != WorkerJob.FORESTER) return "inventory_full";
+
+        if (job == WorkerJob.FARMER && worker.getCropItem().isEmpty()) return "no_crop_selected";
+        if (job == WorkerJob.FISHER && worker.getWorkTargetPos() == null) return "no_banner";
+        if (job == WorkerJob.MINER && worker.getWorkTargetPos() == null) return "no_banner";
+
+        if (worker.isResting()) return "no_work";
+        return "";
+    }
+}

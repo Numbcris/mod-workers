@@ -23,6 +23,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.WORKER_TOOL.get());
                         output.accept(ModItems.FISHING_BANNER.get());
                         output.accept(ModItems.MINING_BANNER.get());
+                        output.accept(ModItems.NOTEBOOK.get());
                     })
                     .build());
 }

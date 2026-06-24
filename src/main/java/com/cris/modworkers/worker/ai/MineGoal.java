@@ -174,6 +174,7 @@ public class MineGoal extends Goal {
             pick.setDamageValue(pick.getDamageValue() + 1);
             if (pick.getDamageValue() >= pick.getMaxDamage()) {
                 worker.getInventory().setStackInSlot(WorkerEntity.TOOL_SLOT, ItemStack.EMPTY);
+                    worker.logAlert("tool_broke", "pickaxe");
             }
         }
 
@@ -199,7 +200,6 @@ public class MineGoal extends Goal {
         }
 
         currentTarget = null;
-        LOGGER.info("{} mined block at {}", worker.getCustomName(), pos);
     }
 
     // --- Target finding (scan area for nearest minable block) ---

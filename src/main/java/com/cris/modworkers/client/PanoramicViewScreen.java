@@ -44,6 +44,7 @@ public class PanoramicViewScreen extends Screen {
 
     // Zoom and pan
     private double zoom = 1.0;
+    private double minZoom = 0.5;
     private double panX = 0, panZ = 0; // offset in blocks from heart center
     private boolean panning = false;
     private double panStartMouseX, panStartMouseY;
@@ -115,12 +116,9 @@ public class PanoramicViewScreen extends Screen {
         gridScreenW = sidebarX - 20;
         gridScreenH = this.height - 48;
 
-        // Calculate initial zoom to fit the full range
-        int totalBlocks = rangeMaxX - rangeMinX;
-        double fitZoomW = (double) gridScreenW / totalBlocks;
-        double fitZoomH = (double) gridScreenH / totalBlocks;
-        zoom = Math.min(fitZoomW, fitZoomH);
-        zoom = Math.max(zoom, 0.5);
+        // Start zoomed in (show ~64 blocks across), player scrolls out if needed
+        zoom = Math.max(3.0, (double) gridScreenW / 64);
+        minZoom = zoom / (1.25 * 1.25 * 1.25); // 3 scroll-outs max
 
         // Job selector buttons (top bar)
         int btnW = 64;
@@ -240,8 +238,8 @@ public class PanoramicViewScreen extends Screen {
                 || my < gridScreenY || my >= gridScreenY + gridScreenH) return null;
         double relX = (mx - gridScreenX - gridScreenW / 2.0) / zoom + panX;
         double relZ = (my - gridScreenY - gridScreenH / 2.0) / zoom + panZ;
-        int bx = (int) Math.floor(relX + centerX() + 0.5);
-        int bz = (int) Math.floor(relZ + centerZ() + 0.5);
+        int bx = (int) Math.floor(relX + centerX());
+        int bz = (int) Math.floor(relZ + centerZ());
         return new int[]{bx, bz};
     }
 
@@ -316,7 +314,7 @@ public class PanoramicViewScreen extends Screen {
             if (scrollY > 0) {
                 zoom = Math.min(zoom * 1.25, 20.0);
             } else if (scrollY < 0) {
-                zoom = Math.max(zoom / 1.25, 0.3);
+                zoom = Math.max(zoom / 1.25, minZoom);
             }
             // Zoom toward cursor
             double relX = (mouseX - gridScreenX - gridScreenW / 2.0);
@@ -490,6 +488,25 @@ public class PanoramicViewScreen extends Screen {
             }
         }
 
+        // Chunk grid lines
+        if (zoom >= 2.0) {
+            int chunkColor = 0x30FFFF00;
+            int firstChunkX = (minBX >> 4) << 4;
+            int firstChunkZ = (minBZ >> 4) << 4;
+            for (int cx = firstChunkX; cx <= maxBX + 16; cx += 16) {
+                int sx = (int) blockToScreenX(cx);
+                if (sx >= gridScreenX && sx < gridScreenX + gridScreenW) {
+                    graphics.fill(sx, gridScreenY, sx + 1, gridScreenY + gridScreenH, chunkColor);
+                }
+            }
+            for (int cz = firstChunkZ; cz <= maxBZ + 16; cz += 16) {
+                int sy = (int) blockToScreenY(cz);
+                if (sy >= gridScreenY && sy < gridScreenY + gridScreenH) {
+                    graphics.fill(gridScreenX, sy, gridScreenX + gridScreenW, sy + 1, chunkColor);
+                }
+            }
+        }
+
         // Range border
         int rangeX1 = (int) blockToScreenX(rangeMinX);
         int rangeZ1 = (int) blockToScreenY(rangeMinZ);
@@ -589,9 +606,16 @@ public class PanoramicViewScreen extends Screen {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("gui.modworkers.zone.tooltip", bx, bz));
 
+        // Show block type at surface
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null) {
+            int sy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(new net.minecraft.core.BlockPos(bx, sy, bz));
+            lines.add(state.getBlock().getName().copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+
         for (WorkerInfo w : allWorkers) {
             if (w.cells.contains(key)) {
-                int dotColor = WORKER_COLORS[w.colorIndex % WORKER_COLORS.length];
                 lines.add(Component.literal("  " + w.name + " (" +
                         Component.translatable("gui.modworkers.job." + w.job.getId()).getString() + ")"));
             }

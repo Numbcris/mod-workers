@@ -248,6 +248,15 @@ public class WorkerEntity extends PathfinderMob {
     public static final int TOOL_SLOT = 0;
     public static final int SECONDARY_SLOT = 1;
 
+    // --- Alert logging ---
+
+    public void logAlert(String alertKey, String detail) {
+        if (level() instanceof ServerLevel sl) {
+            String name = getCustomName() != null ? getCustomName().getString() : "Worker";
+            com.cris.modworkers.city.WorkerEventLog.get(sl).addAlert(sl, name, alertKey, detail);
+        }
+    }
+
     // --- Crop ---
 
     public String getCropItem() {
@@ -292,6 +301,7 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void die(DamageSource source) {
         LOGGER.info("Worker {} DIED from {} at {},{},{}", getCustomName(), source.getMsgId(), getX(), getY(), getZ());
+        logAlert("worker_died", source.getMsgId());
         super.die(source);
     }
 

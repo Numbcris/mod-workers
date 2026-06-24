@@ -148,13 +148,13 @@ public class FishGoal extends Goal {
         for (ItemStack item : caught) {
             worker.addItemToInventory(item);
         }
-        LOGGER.info("{} caught {} items", worker.getCustomName(), caught.size());
 
         // Damage the rod
         if (rod.isDamageableItem()) {
             rod.setDamageValue(rod.getDamageValue() + 1);
             if (rod.getDamageValue() >= rod.getMaxDamage()) {
                 worker.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+                    worker.logAlert("tool_broke", "fishing rod");
             }
         }
 

@@ -71,6 +71,7 @@
   "gui.modworkers.range.tooltip": "Toggle the City Heart range outline",
   "gui.modworkers.tab.job": "Job",
   "gui.modworkers.tab.inventory": "Inventory",
+  "gui.modworkers.tab.crop": "Crop",
   "gui.modworkers.tool_slot": "Tool ↓        Inventory ↓",
   "gui.modworkers.tool_label": "Tool",
   "gui.modworkers.tool_slot_tooltip": "Tool slot — place the worker's tool here",
@@ -107,6 +108,31 @@
   "gui.modworkers.select_miner": "Select a miner to summon:",
   "message.modworkers.needs_fishing_rod": "%s needs a fishing rod to fish!",
   "message.modworkers.banner_direction": "Banner direction: %s",
+  "message.modworkers.one_heart_only": "Only one City Heart is allowed per world!",
+
+  "item.modworkers.notebook": "Worker Notebook",
+  "gui.modworkers.notebook_title": "Worker Notebook",
+  "gui.modworkers.notebook_empty": "No events recorded yet.",
+
+  "gui.modworkers.tab_alerts": "Alerts (%d)",
+  "gui.modworkers.tab_workers": "Workers (%d)",
+  "gui.modworkers.no_alerts": "No alerts — everything is running smoothly!",
+  "gui.modworkers.no_workers_found": "No workers found nearby.",
+
+  "alert.modworkers.tool_broke": "%s broke!",
+  "alert.modworkers.worker_died": "died (%s)",
+
+  "status.modworkers.working": "working",
+  "status.modworkers.idle": "idle",
+  "status.modworkers.unassigned": "unassigned",
+
+  "problem.modworkers.no_job": "no job assigned",
+  "problem.modworkers.no_tool": "no tool!",
+  "problem.modworkers.no_storage": "no chest assigned!",
+  "problem.modworkers.inventory_full": "inventory full!",
+  "problem.modworkers.no_crop_selected": "no crop selected!",
+  "problem.modworkers.no_banner": "no banner assigned!",
+  "problem.modworkers.no_work": "nothing to do",
 
   "key.categories.modworkers": "Mod Workers",
   "key.modworkers.rotate_banner": "Rotate Banner"

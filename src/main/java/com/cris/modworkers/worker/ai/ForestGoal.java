@@ -159,7 +159,6 @@ public class ForestGoal extends Goal {
             if (block instanceof SaplingBlock) {
                 level.setBlock(pos, block.defaultBlockState(), 3);
                 sapling.shrink(1);
-                LOGGER.debug("{} planted sapling at {}", worker.getCustomName(), pos);
             }
         }
 
