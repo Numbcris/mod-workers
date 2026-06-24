@@ -41,6 +41,7 @@
   "gui.modworkers.zone.erase_active": "Eraser ON",
   "gui.modworkers.zone.tooltip": "[%d, %d]",
   "gui.modworkers.zone.tooltip_owned": "[%d, %d] — %s",
+  "gui.modworkers.zone.change_color": "Click to change color",
   "gui.modworkers.zone.brush": "Brush: %d",
 
   "gui.modworkers.worker_job_title": "Worker Job",

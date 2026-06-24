@@ -1,7 +1,9 @@
 package com.cris.modworkers.client;
 
 import com.cris.modworkers.client.ModTheme;
+import com.cris.modworkers.network.DismissAlertPayload;
 import com.cris.modworkers.network.SyncEventsPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -19,6 +21,7 @@ public class NotebookScreen extends Screen {
     private Tab currentTab = Tab.WORKERS;
 
     private int scrollOffset = 0;
+    private int lastMouseX, lastMouseY;
     private static final int PANEL_WIDTH = 320;
     private static final int PANEL_HEIGHT = 240;
     private static final int LINE_HEIGHT = 14;
@@ -66,6 +69,8 @@ public class NotebookScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
         graphics.fill(0, 0, this.width, this.height, 0xC0000000);
 
         int x = (this.width - PANEL_WIDTH) / 2;
@@ -120,6 +125,12 @@ public class NotebookScreen extends Screen {
             int nameW = this.font.width(alert.workerName());
             Component desc = Component.translatable("alert.modworkers." + alert.alertKey(), alert.detail());
             graphics.drawString(this.font, desc, x + 45 + nameW, lineY, ModTheme.TEXT_RED, false);
+
+            // Dismiss X button
+            int xBtnX = x + PANEL_WIDTH - 18;
+            boolean xHovered = lastMouseX >= xBtnX && lastMouseX < xBtnX + 10
+                    && lastMouseY >= lineY && lastMouseY < lineY + LINE_HEIGHT;
+            graphics.drawString(this.font, "✕", xBtnX, lineY, xHovered ? 0xFF000000 : ModTheme.TEXT_LIGHT, false);
         }
     }
 
@@ -162,6 +173,27 @@ public class NotebookScreen extends Screen {
                 graphics.drawString(this.font, statusDesc, statusX, lineY, statusColor, false);
             }
         }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && currentTab == Tab.ALERTS && !alerts.isEmpty()) {
+            int x = (this.width - PANEL_WIDTH) / 2;
+            int contentY = (this.height - PANEL_HEIGHT) / 2 + 28;
+            int xBtnX = x + PANEL_WIDTH - 18;
+
+            for (int i = 0; i < VISIBLE_LINES && scrollOffset + i < alerts.size(); i++) {
+                int lineY = contentY + 4 + i * LINE_HEIGHT;
+                if (mouseX >= xBtnX && mouseX < xBtnX + 10
+                        && mouseY >= lineY && mouseY < lineY + LINE_HEIGHT) {
+                    int alertIdx = scrollOffset + i;
+                    PacketDistributor.sendToServer(new DismissAlertPayload(alertIdx));
+                    alerts.remove(alertIdx);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override

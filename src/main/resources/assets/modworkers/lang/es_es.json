@@ -41,6 +41,7 @@
   "gui.modworkers.zone.erase_active": "Borrador ON",
   "gui.modworkers.zone.tooltip": "[%d, %d]",
   "gui.modworkers.zone.tooltip_owned": "[%d, %d] — %s",
+  "gui.modworkers.zone.change_color": "Click para cambiar color",
   "gui.modworkers.zone.brush": "Pincel: %d",
 
   "gui.modworkers.worker_job_title": "Trabajo del Aldeano",

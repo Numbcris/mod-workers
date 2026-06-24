@@ -250,8 +250,8 @@ public class PanoramicViewScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         // Left click: paint or select worker
         if (button == 0) {
-            if (handleWorkerListClick(mouseX, mouseY)) return true;
             if (handleColorClick(mouseX, mouseY)) return true;
+            if (handleWorkerListClick(mouseX, mouseY)) return true;
 
             if (selectedWorker != null && isInGrid(mouseX, mouseY)) {
                 painting = true;
@@ -432,8 +432,22 @@ public class PanoramicViewScreen extends Screen {
         // Widgets (buttons)
         super.render(graphics, mouseX, mouseY, partialTick);
 
-        // Tooltip
+        // Tooltips
         renderCellTooltip(graphics, mouseX, mouseY);
+        renderColorDotTooltip(graphics, mouseX, mouseY);
+    }
+
+    private void renderColorDotTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        for (int i = 0; i < filteredWorkers.size(); i++) {
+            int by = sidebarY + 28 + i * (workerBtnH + 2);
+            if (mouseX >= sidebarX + 2 && mouseX <= sidebarX + 10
+                    && mouseY >= by + 3 && mouseY < by + workerBtnH - 3) {
+                graphics.renderTooltip(this.font,
+                        Component.translatable("gui.modworkers.zone.change_color"),
+                        mouseX, mouseY);
+                return;
+            }
+        }
     }
 
     private void renderTopBar(GuiGraphics graphics) {

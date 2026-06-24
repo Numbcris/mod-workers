@@ -11,6 +11,7 @@ import com.cris.modworkers.init.ModItems;
 import com.cris.modworkers.init.ModMenuTypes;
 import com.cris.modworkers.network.AssignJobPayload;
 import com.cris.modworkers.network.AssignStoragePayload;
+import com.cris.modworkers.network.DismissAlertPayload;
 import com.cris.modworkers.network.EditAreaPayload;
 import com.cris.modworkers.network.HireWorkerPayload;
 import com.cris.modworkers.network.RequestWorkerAreasPayload;
@@ -57,6 +58,11 @@ public class ModWorkers {
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(MODID).versioned("1.0");
+        registrar.playToServer(
+                DismissAlertPayload.TYPE,
+                DismissAlertPayload.STREAM_CODEC,
+                DismissAlertPayload::handle
+        );
         registrar.playToServer(
                 HireWorkerPayload.TYPE,
                 HireWorkerPayload.STREAM_CODEC,
