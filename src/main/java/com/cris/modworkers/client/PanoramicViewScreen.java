@@ -74,7 +74,7 @@ public class PanoramicViewScreen extends Screen {
     };
 
     private static final int COLOR_HEART = 0xFFDAA520;
-    private static final int COLOR_UNLOADED = 0xFF333333;
+    private static final int COLOR_UNLOADED = 0xFF2A2A2A;
 
     private static final WorkerJob[] AREA_JOBS = {
             WorkerJob.LOGGER, WorkerJob.FORESTER, WorkerJob.MINER, WorkerJob.FARMER
@@ -114,7 +114,7 @@ public class PanoramicViewScreen extends Screen {
         gridScreenX = 10;
         gridScreenY = 38;
         gridScreenW = sidebarX - 20;
-        gridScreenH = this.height - 48;
+        gridScreenH = this.height - 42;
 
         // Start zoomed in (show ~64 blocks across), player scrolls out if needed
         zoom = Math.max(3.0, (double) gridScreenW / 64);
@@ -198,8 +198,9 @@ public class PanoramicViewScreen extends Screen {
 
         terrainCache.clear();
 
-        for (int bz = rangeMinZ; bz < rangeMaxZ; bz++) {
-            for (int bx = rangeMinX; bx < rangeMaxX; bx++) {
+        int margin = 64;
+        for (int bz = rangeMinZ - margin; bz < rangeMaxZ + margin; bz++) {
+            for (int bx = rangeMinX - margin; bx < rangeMaxX + margin; bx++) {
                 long key = WorkerEntity.encodeColumn(bx, bz);
 
                 int chunkX = bx >> 4;
@@ -401,16 +402,16 @@ public class PanoramicViewScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, ModTheme.DIMMED_BG);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Grid area with parchment frame
-        ModTheme.drawPanel(graphics, gridScreenX - 6, gridScreenY - 6,
-                gridScreenW + 12, gridScreenH + 12);
+        graphics.fill(0, 0, this.width, this.height, 0xC0000000);
+        // Grid area frame and dark fill
+        ModTheme.drawBorder(graphics, gridScreenX - 1, gridScreenY - 1,
+                gridScreenW + 2, gridScreenH + 2, ModTheme.FRAME_BG);
         graphics.fill(gridScreenX, gridScreenY,
-                gridScreenX + gridScreenW, gridScreenY + gridScreenH, 0xFF1A1A1A);
+                gridScreenX + gridScreenW, gridScreenY + gridScreenH, 0xFF2A2A2A);
 
         // Enable scissor to clip grid rendering
         graphics.enableScissor(gridScreenX, gridScreenY,
@@ -439,24 +440,22 @@ public class PanoramicViewScreen extends Screen {
         // Job indicator + subtitle
         Component jobName = Component.translatable("gui.modworkers.job." + selectedJob.getId());
         int subtitleX = gridScreenX + gridScreenW - 4;
-        graphics.drawString(this.font, jobName, subtitleX - this.font.width(jobName), 14, ModTheme.TEXT_LIGHT, false);
+        graphics.drawString(this.font, jobName, subtitleX - this.font.width(jobName), 14, 0xFFFFFFFF, false);
     }
 
     private void renderGrid(GuiGraphics graphics, int mouseX, int mouseY) {
         int heartX = heartPos.getX();
         int heartZ = heartPos.getZ();
 
-        // Calculate visible block range
-        int minBX = (int) Math.floor(heartX + panX - gridScreenW / (2.0 * zoom)) - 1;
-        int maxBX = (int) Math.ceil(heartX + panX + gridScreenW / (2.0 * zoom)) + 1;
-        int minBZ = (int) Math.floor(heartZ + panZ - gridScreenH / (2.0 * zoom)) - 1;
-        int maxBZ = (int) Math.ceil(heartZ + panZ + gridScreenH / (2.0 * zoom)) + 1;
+        // Calculate visible block range using same center as rendering
+        double viewCX = centerX();
+        double viewCZ = centerZ();
+        int minBX = (int) Math.floor(viewCX + panX - gridScreenW / (2.0 * zoom)) - 1;
+        int maxBX = (int) Math.ceil(viewCX + panX + gridScreenW / (2.0 * zoom)) + 1;
+        int minBZ = (int) Math.floor(viewCZ + panZ - gridScreenH / (2.0 * zoom)) - 1;
+        int maxBZ = (int) Math.ceil(viewCZ + panZ + gridScreenH / (2.0 * zoom)) + 1;
 
-        // Clamp to heart range
-        minBX = Math.max(minBX, rangeMinX);
-        maxBX = Math.min(maxBX, rangeMaxX - 1);
-        minBZ = Math.max(minBZ, rangeMinZ);
-        maxBZ = Math.min(maxBZ, rangeMaxZ - 1);
+        // No clamp — render everything visible, cache handles bounds
 
         int cellPx = Math.max(1, (int) Math.ceil(zoom));
 
@@ -490,30 +489,35 @@ public class PanoramicViewScreen extends Screen {
             }
         }
 
-        // Chunk grid lines
-        if (zoom >= 2.0) {
-            int chunkColor = 0x30FFFF00;
-            int firstChunkX = (minBX >> 4) << 4;
-            int firstChunkZ = (minBZ >> 4) << 4;
-            for (int cx = firstChunkX; cx <= maxBX + 16; cx += 16) {
-                int sx = (int) blockToScreenX(cx);
-                if (sx >= gridScreenX && sx < gridScreenX + gridScreenW) {
-                    graphics.fill(sx, gridScreenY, sx + 1, gridScreenY + gridScreenH, chunkColor);
-                }
-            }
-            for (int cz = firstChunkZ; cz <= maxBZ + 16; cz += 16) {
-                int sy = (int) blockToScreenY(cz);
-                if (sy >= gridScreenY && sy < gridScreenY + gridScreenH) {
-                    graphics.fill(gridScreenX, sy, gridScreenX + gridScreenW, sy + 1, chunkColor);
-                }
-            }
-        }
-
         // Range border
         int rangeX1 = (int) blockToScreenX(rangeMinX);
         int rangeZ1 = (int) blockToScreenY(rangeMinZ);
         int rangeX2 = (int) blockToScreenX(rangeMaxX);
         int rangeZ2 = (int) blockToScreenY(rangeMaxZ);
+
+        // Chunk grid lines (only within range)
+        if (zoom >= 2.0) {
+            int chunkColor = 0x30FFFF00;
+            int firstChunkX = (rangeMinX >> 4) << 4;
+            int firstChunkZ = (rangeMinZ >> 4) << 4;
+            for (int cx = firstChunkX; cx <= rangeMaxX; cx += 16) {
+                int sx = (int) blockToScreenX(cx);
+                if (sx >= gridScreenX && sx < gridScreenX + gridScreenW) {
+                    int topY = Math.max(rangeZ1, gridScreenY);
+                    int botY = Math.min(rangeZ2, gridScreenY + gridScreenH);
+                    if (topY < botY) graphics.fill(sx, topY, sx + 1, botY, chunkColor);
+                }
+            }
+            for (int cz = firstChunkZ; cz <= rangeMaxZ; cz += 16) {
+                int sy = (int) blockToScreenY(cz);
+                if (sy >= gridScreenY && sy < gridScreenY + gridScreenH) {
+                    int leftX = Math.max(rangeX1, gridScreenX);
+                    int rightX = Math.min(rangeX2, gridScreenX + gridScreenW);
+                    if (leftX < rightX) graphics.fill(leftX, sy, rightX, sy + 1, chunkColor);
+                }
+            }
+        }
+
         drawBorder(graphics, rangeX1, rangeZ1, rangeX2 - rangeX1, rangeZ2 - rangeZ1, 0x80FFFFFF);
 
         // Hover / brush preview
@@ -585,14 +589,16 @@ public class PanoramicViewScreen extends Screen {
         // Brush size display
         int bottomY = this.height - 90;
         String brushLabel = Component.translatable("gui.modworkers.zone.brush", brushSize).getString();
-        graphics.drawCenteredString(this.font, brushLabel,
-                sidebarX + sidebarW / 2, bottomY + 6, ModTheme.TEXT_DARK);
+        int brushW = this.font.width(brushLabel);
+        graphics.drawString(this.font, brushLabel,
+                sidebarX + (sidebarW - brushW) / 2, bottomY + 6, ModTheme.TEXT_DARK, false);
 
         // Erase mode indicator
         if (eraseMode) {
-            graphics.drawCenteredString(this.font,
-                    Component.translatable("gui.modworkers.zone.erase_active"),
-                    sidebarX + sidebarW / 2, bottomY + 24 + 22, ModTheme.TEXT_RED);
+            Component eraseText = Component.translatable("gui.modworkers.zone.erase_active");
+            int eraseW = this.font.width(eraseText);
+            graphics.drawString(this.font, eraseText,
+                    sidebarX + (sidebarW - eraseW) / 2, bottomY + 24 + 22, ModTheme.TEXT_RED, false);
         }
     }
 

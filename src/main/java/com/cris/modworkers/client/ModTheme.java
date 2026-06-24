@@ -15,11 +15,11 @@ public final class ModTheme {
     public static final int BORDER_LIGHT = 0xFFDCC8A0;
 
     // --- Text ---
-    public static final int TEXT_DARK = 0xFF2E1A0E;
-    public static final int TEXT_MID = 0xFF6B5744;
-    public static final int TEXT_LIGHT = 0xFF8B7355;
-    public static final int TEXT_GREEN = 0xFF2E6B30;
-    public static final int TEXT_RED = 0xFFCC2222;
+    public static final int TEXT_DARK = 0xFF1A0E05;
+    public static final int TEXT_MID = 0xFF4A3A2A;
+    public static final int TEXT_LIGHT = 0xFF6B5744;
+    public static final int TEXT_GREEN = 0xFF1A5C1A;
+    public static final int TEXT_RED = 0xFFAA1111;
     public static final int TEXT_WHITE = 0xFFF8F0E0;
 
     // --- Slots ---

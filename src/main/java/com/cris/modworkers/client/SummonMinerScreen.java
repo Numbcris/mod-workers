@@ -53,16 +53,16 @@ public class SummonMinerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, ModTheme.DIMMED_BG);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.fill(0, 0, this.width, this.height, 0xC0000000);
+
         int panelHeight = 50 + Math.max(1, miners.size()) * 24 + 30;
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - panelHeight) / 2;
 
-        // Parchment panel
         ModTheme.drawPanel(graphics, x, y, PANEL_WIDTH, panelHeight);
 
         // Title
