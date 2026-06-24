@@ -1,5 +1,6 @@
 package com.cris.modworkers.client;
 
+import com.cris.modworkers.client.ModTheme;
 import com.cris.modworkers.network.SummonMinerPayload;
 import com.cris.modworkers.network.SyncMinersPayload;
 
@@ -52,7 +53,7 @@ public class SummonMinerScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+        graphics.fill(0, 0, this.width, this.height, ModTheme.DIMMED_BG);
     }
 
     @Override
@@ -61,24 +62,20 @@ public class SummonMinerScreen extends Screen {
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - panelHeight) / 2;
 
-        graphics.fill(x, y, x + PANEL_WIDTH, y + panelHeight, 0xFF2B2B2B);
-        // Border
-        graphics.fill(x, y, x + PANEL_WIDTH, y + 1, 0xFF555555);
-        graphics.fill(x, y + panelHeight - 1, x + PANEL_WIDTH, y + panelHeight, 0xFF555555);
-        graphics.fill(x, y, x + 1, y + panelHeight, 0xFF555555);
-        graphics.fill(x + PANEL_WIDTH - 1, y, x + PANEL_WIDTH, y + panelHeight, 0xFF555555);
+        // Parchment panel
+        ModTheme.drawPanel(graphics, x, y, PANEL_WIDTH, panelHeight);
 
         // Title
-        graphics.drawCenteredString(this.font, this.title, x + PANEL_WIDTH / 2, y + 8, 0xFFFFFF);
+        graphics.drawCenteredString(this.font, this.title, x + PANEL_WIDTH / 2, y + 8, ModTheme.TEXT_DARK);
 
         if (miners.isEmpty()) {
             graphics.drawCenteredString(this.font,
                     Component.translatable("message.modworkers.no_available_miner"),
-                    x + PANEL_WIDTH / 2, y + 24, 0xFF6666);
+                    x + PANEL_WIDTH / 2, y + 24, ModTheme.TEXT_RED);
         } else {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.select_miner"),
-                    x + 10, y + 24, 0xAAAAAA, false);
+                    x + 10, y + 24, ModTheme.TEXT_MID, false);
         }
 
         super.render(graphics, mouseX, mouseY, partialTick);

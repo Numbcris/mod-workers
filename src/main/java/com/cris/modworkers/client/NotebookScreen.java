@@ -1,5 +1,6 @@
 package com.cris.modworkers.client;
 
+import com.cris.modworkers.client.ModTheme;
 import com.cris.modworkers.network.SyncEventsPayload;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -61,7 +62,7 @@ public class NotebookScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+        graphics.fill(0, 0, this.width, this.height, ModTheme.DIMMED_BG);
     }
 
     @Override
@@ -70,8 +71,7 @@ public class NotebookScreen extends Screen {
         int y = (this.height - PANEL_HEIGHT) / 2;
 
         // Panel
-        graphics.fill(x, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF3B2D20);
-        graphics.fill(x + 2, y + 24, x + PANEL_WIDTH - 2, y + PANEL_HEIGHT - 28, 0xFFF5E6C8);
+        ModTheme.drawPanel(graphics, x, y, PANEL_WIDTH, PANEL_HEIGHT);
 
         int contentY = y + 28;
 
@@ -97,7 +97,7 @@ public class NotebookScreen extends Screen {
     private void renderAlerts(GuiGraphics graphics, int x, int startY) {
         if (alerts.isEmpty()) {
             graphics.drawString(this.font, Component.translatable("gui.modworkers.no_alerts"),
-                    x + 10, startY + 4, 0x4A8B4A, false);
+                    x + 10, startY + 4, ModTheme.TEXT_GREEN, false);
             return;
         }
 
@@ -108,25 +108,25 @@ public class NotebookScreen extends Screen {
             long day = alert.gameTime() / 24000 + 1;
 
             // Red exclamation
-            graphics.drawString(this.font, "!", x + 6, lineY, 0xCC2222, false);
+            graphics.drawString(this.font, "!", x + 6, lineY, ModTheme.TEXT_RED, false);
 
             // Day
-            graphics.drawString(this.font, "D" + day, x + 14, lineY, 0x8B7355, false);
+            graphics.drawString(this.font, "D" + day, x + 14, lineY, ModTheme.TEXT_LIGHT, false);
 
             // Worker name
-            graphics.drawString(this.font, alert.workerName(), x + 42, lineY, 0x2E6B30, false);
+            graphics.drawString(this.font, alert.workerName(), x + 42, lineY, ModTheme.TEXT_GREEN, false);
 
             // Alert description
             int nameW = this.font.width(alert.workerName());
             Component desc = Component.translatable("alert.modworkers." + alert.alertKey(), alert.detail());
-            graphics.drawString(this.font, desc, x + 45 + nameW, lineY, 0x8B2020, false);
+            graphics.drawString(this.font, desc, x + 45 + nameW, lineY, ModTheme.TEXT_RED, false);
         }
     }
 
     private void renderWorkers(GuiGraphics graphics, int x, int startY) {
         if (workers.isEmpty()) {
             graphics.drawString(this.font, Component.translatable("gui.modworkers.no_workers_found"),
-                    x + 10, startY + 4, 0x8B7355, false);
+                    x + 10, startY + 4, ModTheme.TEXT_LIGHT, false);
             return;
         }
 
@@ -138,27 +138,27 @@ public class NotebookScreen extends Screen {
 
             // Exclamation if problem
             if (hasProblem) {
-                graphics.drawString(this.font, "!", x + 6, lineY, 0xCC2222, false);
+                graphics.drawString(this.font, "!", x + 6, lineY, ModTheme.TEXT_RED, false);
             }
 
             // Name
-            graphics.drawString(this.font, w.name(), x + 14, lineY, 0x2E6B30, false);
+            graphics.drawString(this.font, w.name(), x + 14, lineY, ModTheme.TEXT_GREEN, false);
             int nameW = this.font.width(w.name());
 
             // Job
             Component jobName = Component.translatable("gui.modworkers.job." + w.job());
             graphics.drawString(this.font, "[" + jobName.getString() + "]",
-                    x + 17 + nameW, lineY, 0x666666, false);
+                    x + 17 + nameW, lineY, ModTheme.TEXT_MID, false);
             int jobW = this.font.width("[" + jobName.getString() + "]");
 
             // Status
             int statusX = x + 20 + nameW + jobW;
             if (hasProblem) {
                 Component problemDesc = Component.translatable("problem.modworkers." + w.problem());
-                graphics.drawString(this.font, problemDesc, statusX, lineY, 0xCC2222, false);
+                graphics.drawString(this.font, problemDesc, statusX, lineY, ModTheme.TEXT_RED, false);
             } else {
                 Component statusDesc = Component.translatable("status.modworkers." + w.status());
-                int statusColor = w.status().equals("working") ? 0x4A8B4A : 0x8B7355;
+                int statusColor = w.status().equals("working") ? ModTheme.TEXT_GREEN : ModTheme.TEXT_LIGHT;
                 graphics.drawString(this.font, statusDesc, statusX, lineY, statusColor, false);
             }
         }

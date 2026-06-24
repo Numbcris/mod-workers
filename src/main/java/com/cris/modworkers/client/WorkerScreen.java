@@ -1,5 +1,6 @@
 package com.cris.modworkers.client;
 
+import com.cris.modworkers.client.ModTheme;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.menu.WorkerMenu;
 import com.cris.modworkers.network.AssignJobPayload;
@@ -175,11 +176,7 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         int y = this.topPos;
 
         // Panel background
-        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xFFC6C6C6);
-        graphics.fill(x, y, x + imageWidth - 1, y + 1, 0xFFFFFFFF);
-        graphics.fill(x, y, x + 1, y + imageHeight - 1, 0xFFFFFFFF);
-        graphics.fill(x + 1, y + imageHeight - 1, x + imageWidth, y + imageHeight, 0xFF555555);
-        graphics.fill(x + imageWidth - 1, y + 1, x + imageWidth, y + imageHeight, 0xFF555555);
+        ModTheme.drawPanel(graphics, x, y, imageWidth, imageHeight);
 
         if (currentTab == Tab.INVENTORY) {
             // Tool slot (slot 0) with gold border
@@ -187,32 +184,31 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             if (toolSlot.isActive()) {
                 int tsx = x + toolSlot.x - 2;
                 int tsy = y + toolSlot.y - 2;
-                graphics.fill(tsx, tsy, tsx + 20, tsy + 20, 0xFFC8A832);
-                drawSlotBg(graphics, x + toolSlot.x - 1, y + toolSlot.y - 1);
+                graphics.fill(tsx, tsy, tsx + 20, tsy + 20, ModTheme.SLOT_GOLD);
+                ModTheme.drawSlotBg(graphics, x + toolSlot.x - 1, y + toolSlot.y - 1);
             }
 
             // Slot 1 (seed/spare) with colored border
             Slot slot1 = this.menu.getSlot(1);
             if (slot1.isActive()) {
                 WorkerJob wj = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
-                int borderColor = wj == WorkerJob.FARMER ? 0xFF4CAF50 : 0xFF6688AA;
+                int borderColor = wj == WorkerJob.FARMER ? ModTheme.SLOT_GREEN : ModTheme.SLOT_BLUE;
                 int s1x = x + slot1.x - 2;
                 int s1y = y + slot1.y - 2;
                 graphics.fill(s1x, s1y, s1x + 20, s1y + 20, borderColor);
-                drawSlotBg(graphics, x + slot1.x - 1, y + slot1.y - 1);
+                ModTheme.drawSlotBg(graphics, x + slot1.x - 1, y + slot1.y - 1);
             }
 
             // Regular inventory slots (2-9)
             for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
                 Slot slot = this.menu.getSlot(i);
                 if (slot.isActive()) {
-                    drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+                    ModTheme.drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
                 }
             }
 
             // Vertical separator between tool/seed and inventory
-            graphics.fill(x + 29, y + 30, x + 30, y + 70, 0xFF555555);
-            graphics.fill(x + 30, y + 30, x + 31, y + 70, 0xFFFFFFFF);
+            ModTheme.drawSeparatorV(graphics, x + 29, y + 30, y + 70);
         }
 
         // Player inventory slot backgrounds (only in inventory tab)
@@ -221,22 +217,13 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             for (int i = invStart; i < this.menu.slots.size(); i++) {
                 Slot slot = this.menu.getSlot(i);
                 if (slot.isActive()) {
-                    drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+                    ModTheme.drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
                 }
             }
         }
 
         // Separator
-        graphics.fill(x + 7, y + 69, x + imageWidth - 7, y + 70, 0xFF555555);
-        graphics.fill(x + 7, y + 70, x + imageWidth - 7, y + 71, 0xFFFFFFFF);
-    }
-
-    private void drawSlotBg(GuiGraphics g, int x, int y) {
-        g.fill(x, y, x + 18, y + 1, 0xFF373737);
-        g.fill(x, y, x + 1, y + 18, 0xFF373737);
-        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
-        g.fill(x + 1, y + 17, x + 18, y + 18, 0xFFFFFFFF);
-        g.fill(x + 17, y + 1, x + 18, y + 18, 0xFFFFFFFF);
+        ModTheme.drawSeparatorH(graphics, x + 7, x + imageWidth - 7, y + 69);
     }
 
     @Override
@@ -247,10 +234,10 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         Component jobName = Component.translatable("gui.modworkers.job." + job.getId());
 
         // Worker name + job
-        graphics.drawString(this.font, name, 8, 6, 0x404040, false);
+        graphics.drawString(this.font, name, 8, 6, ModTheme.TEXT_DARK, false);
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.current_job", jobName),
-                8, 16, 0x808080, false);
+                8, 16, ModTheme.TEXT_MID, false);
 
         if (currentTab == Tab.JOB) {
             // Storage status
@@ -258,25 +245,25 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             if (hasOutput) {
                 graphics.drawString(this.font,
                         Component.translatable("gui.modworkers.storage_assigned"),
-                        8, 28, 0x608060, false);
+                        8, 28, ModTheme.TEXT_GREEN, false);
             } else {
                 graphics.drawString(this.font,
                         Component.translatable("gui.modworkers.storage_not_assigned"),
-                        8, 28, 0xAA4040, false);
+                        8, 28, ModTheme.TEXT_RED, false);
             }
 
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.assign_job"),
-                    8, 38, 0x404040, false);
+                    8, 38, ModTheme.TEXT_DARK, false);
         } else if (currentTab == Tab.CROP) {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.select_crop"),
-                    8, 38, 0x404040, false);
+                    8, 38, ModTheme.TEXT_DARK, false);
         }
 
         // Player inventory label (only in inventory tab)
         if (currentTab == Tab.INVENTORY) {
-            graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
+            graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, ModTheme.TEXT_DARK, false);
         }
     }
 

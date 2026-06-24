@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import com.cris.modworkers.client.ModTheme;
 import com.cris.modworkers.client.RangeRenderer;
 
 public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
@@ -167,14 +168,14 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         int x = this.leftPos;
         int y = this.topPos;
 
-        drawPanel(graphics, x, y, imageWidth, imageHeight);
+        ModTheme.drawPanel(graphics, x, y, imageWidth, imageHeight);
 
         // Deposit slot backgrounds (only on upgrade tab)
         if (currentTab == Tab.UPGRADE) {
             for (int i = 0; i < CityHeartBlockEntity.DEPOSIT_SLOTS; i++) {
                 Slot slot = this.menu.getSlot(i);
                 if (slot.isActive()) {
-                    drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+                    ModTheme.drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
                 }
             }
         }
@@ -183,32 +184,11 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         int invStart = CityHeartBlockEntity.DEPOSIT_SLOTS;
         for (int i = invStart; i < this.menu.slots.size(); i++) {
             Slot slot = this.menu.getSlot(i);
-            drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+            ModTheme.drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
         }
 
         // Separator line above player inventory
-        graphics.fill(x + 7, y + 93, x + imageWidth - 7, y + 94, 0xFF555555);
-        graphics.fill(x + 7, y + 94, x + imageWidth - 7, y + 95, 0xFFFFFFFF);
-    }
-
-    private void drawPanel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, 0xFFC6C6C6);
-        g.fill(x, y, x + w - 1, y + 1, 0xFFFFFFFF);
-        g.fill(x, y, x + 1, y + h - 1, 0xFFFFFFFF);
-        g.fill(x + 1, y + h - 1, x + w, y + h, 0xFF555555);
-        g.fill(x + w - 1, y + 1, x + w, y + h, 0xFF555555);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFFDBDBDB);
-        g.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFFDBDBDB);
-        g.fill(x + 2, y + h - 2, x + w - 1, y + h - 1, 0xFF8B8B8B);
-        g.fill(x + w - 2, y + 2, x + w - 1, y + h - 1, 0xFF8B8B8B);
-    }
-
-    private void drawSlotBg(GuiGraphics g, int x, int y) {
-        g.fill(x, y, x + 18, y + 1, 0xFF373737);
-        g.fill(x, y, x + 1, y + 18, 0xFF373737);
-        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
-        g.fill(x + 1, y + 17, x + 18, y + 18, 0xFFFFFFFF);
-        g.fill(x + 17, y + 1, x + 18, y + 18, 0xFFFFFFFF);
+        ModTheme.drawSeparatorH(graphics, x + 7, x + imageWidth - 7, y + 93);
     }
 
     @Override
@@ -221,11 +201,11 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         }
 
         // Player inventory label
-        graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0x404040, false);
+        graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, ModTheme.TEXT_DARK, false);
 
         // Status message (centered above inventory)
         if (statusTimer > 0 && !statusMessage.getString().isEmpty()) {
-            int color = statusIsError ? 0xFF5555 : 0x55FF55;
+            int color = statusIsError ? ModTheme.TEXT_RED : ModTheme.TEXT_GREEN;
             int textWidth = this.font.width(statusMessage);
             graphics.drawString(this.font, statusMessage,
                     (imageWidth - textWidth) / 2, 84, color, false);
@@ -238,18 +218,18 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         // Row 1: Title
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.city_heart_title"),
-                8, 6, 0x404040, false);
+                8, 6, ModTheme.TEXT_DARK, false);
 
         // Row 2: Level
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.level", level, CityHeartBlockEntity.MAX_LEVEL),
-                8, 18, 0x404040, false);
+                8, 18, ModTheme.TEXT_DARK, false);
 
         // Row 3: Required materials (icons inline)
         if (this.menu.canUpgrade()) {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.next_level_requires"),
-                    8, 30, 0x404040, false);
+                    8, 30, ModTheme.TEXT_DARK, false);
 
             var req = this.menu.getBlockEntity().getRequiredMaterials();
             int iconX = 8;
@@ -264,7 +244,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         } else {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.max_level"),
-                    8, 30, 0x206020, false);
+                    8, 30, ModTheme.TEXT_GREEN, false);
         }
     }
 
@@ -274,15 +254,15 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
 
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.hire_info", hired),
-                8, 6, 0x404040, false);
+                8, 6, ModTheme.TEXT_DARK, false);
 
         boolean isCreative = this.minecraft.player.getAbilities().instabuild;
         if (isCreative) {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.hire_cost_creative"),
-                    8, 18, 0x206020, false);
+                    8, 18, ModTheme.TEXT_GREEN, false);
         } else {
-            int costColor = this.minecraft.player.experienceLevel >= cost ? 0x404040 : 0xAA0000;
+            int costColor = this.minecraft.player.experienceLevel >= cost ? ModTheme.TEXT_DARK : ModTheme.TEXT_RED;
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.hire_cost", cost),
                     8, 18, costColor, false);
@@ -290,7 +270,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
 
         graphics.drawString(this.font,
                 Component.translatable("gui.modworkers.name_label"),
-                8, 35, 0x404040, false);
+                8, 35, ModTheme.TEXT_DARK, false);
     }
 
     @Override

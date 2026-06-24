@@ -1,5 +1,6 @@
 package com.cris.modworkers.client;
 
+import com.cris.modworkers.client.ModTheme;
 import com.cris.modworkers.network.AssignStoragePayload;
 import com.cris.modworkers.client.StorageLabelRenderer;
 
@@ -80,7 +81,7 @@ public class StorageAssignScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+        graphics.fill(0, 0, this.width, this.height, ModTheme.DIMMED_BG);
     }
 
     @Override
@@ -88,28 +89,23 @@ public class StorageAssignScreen extends Screen {
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - PANEL_HEIGHT) / 2;
 
-        // Solid opaque panel
-        graphics.fill(x, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF2B2B2B);
-        graphics.fill(x, y, x + PANEL_WIDTH, y + 1, 0xFF555555);
-        graphics.fill(x, y, x + 1, y + PANEL_HEIGHT, 0xFF555555);
-        graphics.fill(x + PANEL_WIDTH - 1, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
-        graphics.fill(x, y + PANEL_HEIGHT - 1, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xFF555555);
-        graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 1, y + 22, 0xFF3C3C3C);
+        // Parchment panel
+        ModTheme.drawPanel(graphics, x, y, PANEL_WIDTH, PANEL_HEIGHT);
 
         // Title
         graphics.drawCenteredString(this.font,
                 Component.translatable("gui.modworkers.storage_for", workerName),
-                x + PANEL_WIDTH / 2, y + 7, 0xFFFFFF);
+                x + PANEL_WIDTH / 2, y + 7, ModTheme.TEXT_DARK);
 
         // Instruction
         graphics.drawCenteredString(this.font,
                 Component.translatable("gui.modworkers.storage_mode"),
-                x + PANEL_WIDTH / 2, y + 30, 0xAAAAAA);
+                x + PANEL_WIDTH / 2, y + 30, ModTheme.TEXT_MID);
 
         // Storage position info
         graphics.drawCenteredString(this.font,
                 Component.literal("@ " + storagePos.getX() + ", " + storagePos.getY() + ", " + storagePos.getZ()),
-                x + PANEL_WIDTH / 2, y + 42, 0x808080);
+                x + PANEL_WIDTH / 2, y + 42, ModTheme.TEXT_LIGHT);
 
         // Render widgets (buttons) on top
         super.render(graphics, mouseX, mouseY, partialTick);

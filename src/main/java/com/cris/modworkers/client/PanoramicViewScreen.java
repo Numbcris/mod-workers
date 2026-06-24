@@ -401,14 +401,16 @@ public class PanoramicViewScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, 0xC0000000);
+        graphics.fill(0, 0, this.width, this.height, ModTheme.DIMMED_BG);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Grid area background
-        graphics.fill(gridScreenX - 1, gridScreenY - 1,
-                gridScreenX + gridScreenW + 1, gridScreenY + gridScreenH + 1, 0xFF1A1A1A);
+        // Grid area with parchment frame
+        ModTheme.drawPanel(graphics, gridScreenX - 6, gridScreenY - 6,
+                gridScreenW + 12, gridScreenH + 12);
+        graphics.fill(gridScreenX, gridScreenY,
+                gridScreenX + gridScreenW, gridScreenY + gridScreenH, 0xFF1A1A1A);
 
         // Enable scissor to clip grid rendering
         graphics.enableScissor(gridScreenX, gridScreenY,
@@ -418,7 +420,7 @@ public class PanoramicViewScreen extends Screen {
 
         // Grid border
         drawBorder(graphics, gridScreenX - 1, gridScreenY - 1,
-                gridScreenW + 2, gridScreenH + 2, 0xFF555555);
+                gridScreenW + 2, gridScreenH + 2, ModTheme.BORDER_DARK);
 
         // Sidebar
         renderSidebar(graphics, mouseX, mouseY);
@@ -437,7 +439,7 @@ public class PanoramicViewScreen extends Screen {
         // Job indicator + subtitle
         Component jobName = Component.translatable("gui.modworkers.job." + selectedJob.getId());
         int subtitleX = gridScreenX + gridScreenW - 4;
-        graphics.drawString(this.font, jobName, subtitleX - this.font.width(jobName), 14, 0xAAAAAA, false);
+        graphics.drawString(this.font, jobName, subtitleX - this.font.width(jobName), 14, ModTheme.TEXT_LIGHT, false);
     }
 
     private void renderGrid(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -533,22 +535,21 @@ public class PanoramicViewScreen extends Screen {
     }
 
     private void renderSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
-        // Background
-        graphics.fill(sidebarX - 4, sidebarY, sidebarX + sidebarW + 4, this.height - 4, 0xFF2B2B2B);
-        drawBorder(graphics, sidebarX - 4, sidebarY, sidebarW + 8, this.height - 4 - sidebarY, 0xFF555555);
+        // Parchment panel for sidebar
+        ModTheme.drawPanel(graphics, sidebarX - 4, sidebarY, sidebarW + 8, this.height - 4 - sidebarY);
 
         // Header
         Component header = Component.translatable("gui.modworkers.zone.workers");
-        graphics.drawString(this.font, header, sidebarX, sidebarY + 6, 0xFFFFFF, false);
+        graphics.drawString(this.font, header, sidebarX, sidebarY + 6, ModTheme.TEXT_DARK, false);
 
         // Job subtitle
         Component jobName = Component.translatable("gui.modworkers.job." + selectedJob.getId());
-        graphics.drawString(this.font, jobName, sidebarX, sidebarY + 17, 0xAAAAAA, false);
+        graphics.drawString(this.font, jobName, sidebarX, sidebarY + 17, ModTheme.TEXT_MID, false);
 
         if (filteredWorkers.isEmpty()) {
             graphics.drawString(this.font,
                     Component.translatable("gui.modworkers.zone.no_workers"),
-                    sidebarX, sidebarY + 32, 0x808080, false);
+                    sidebarX, sidebarY + 32, ModTheme.TEXT_LIGHT, false);
         }
 
         // Worker list
@@ -560,24 +561,24 @@ public class PanoramicViewScreen extends Screen {
             boolean isHovered = mouseX >= sidebarX && mouseX < sidebarX + sidebarW
                     && mouseY >= by && mouseY < by + workerBtnH;
 
-            int bgColor = isSelected ? 0xFF444444 : (isHovered ? 0xFF383838 : 0xFF2F2F2F);
+            int bgColor = isSelected ? 0x40000000 : (isHovered ? 0x20000000 : 0x00000000);
             graphics.fill(sidebarX, by, sidebarX + sidebarW, by + workerBtnH, bgColor);
 
             // Color dot (clickable to cycle)
             int dotColor = WORKER_COLORS[w.colorIndex % WORKER_COLORS.length] | 0xFF000000;
             graphics.fill(sidebarX + 2, by + 3, sidebarX + 10, by + workerBtnH - 3, dotColor);
-            drawBorder(graphics, sidebarX + 2, by + 3, 8, workerBtnH - 6, 0xFF000000);
+            drawBorder(graphics, sidebarX + 2, by + 3, 8, workerBtnH - 6, ModTheme.BORDER_DARK);
 
             // Name
-            graphics.drawString(this.font, w.name, sidebarX + 13, by + 4, 0xFFFFFF, false);
+            graphics.drawString(this.font, w.name, sidebarX + 13, by + 4, ModTheme.TEXT_DARK, false);
 
             // Cell count
             String count = String.valueOf(w.cells.size());
             int countW = this.font.width(count);
-            graphics.drawString(this.font, count, sidebarX + sidebarW - countW - 2, by + 4, 0x888888, false);
+            graphics.drawString(this.font, count, sidebarX + sidebarW - countW - 2, by + 4, ModTheme.TEXT_MID, false);
 
             if (isSelected) {
-                drawBorder(graphics, sidebarX - 1, by - 1, sidebarW + 2, workerBtnH + 2, 0xFFFFFFFF);
+                drawBorder(graphics, sidebarX - 1, by - 1, sidebarW + 2, workerBtnH + 2, ModTheme.BORDER_DARK);
             }
         }
 
@@ -585,13 +586,13 @@ public class PanoramicViewScreen extends Screen {
         int bottomY = this.height - 90;
         String brushLabel = Component.translatable("gui.modworkers.zone.brush", brushSize).getString();
         graphics.drawCenteredString(this.font, brushLabel,
-                sidebarX + sidebarW / 2, bottomY + 6, 0xFFFFFF);
+                sidebarX + sidebarW / 2, bottomY + 6, ModTheme.TEXT_DARK);
 
         // Erase mode indicator
         if (eraseMode) {
             graphics.drawCenteredString(this.font,
                     Component.translatable("gui.modworkers.zone.erase_active"),
-                    sidebarX + sidebarW / 2, bottomY + 24 + 22, 0xFF6666);
+                    sidebarX + sidebarW / 2, bottomY + 24 + 22, ModTheme.TEXT_RED);
         }
     }
 
