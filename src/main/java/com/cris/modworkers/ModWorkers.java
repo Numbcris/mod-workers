@@ -20,6 +20,7 @@ import com.cris.modworkers.network.SetAnimalPayload;
 import com.cris.modworkers.network.SetCropPayload;
 import com.cris.modworkers.network.SummonMinerPayload;
 import com.cris.modworkers.network.RotateDirectionPayload;
+import com.cris.modworkers.network.SetGuardModePayload;
 import com.cris.modworkers.network.ToggleChunkLoadPayload;
 import com.cris.modworkers.network.VeinMineKeyPayload;
 import com.cris.modworkers.network.SyncEventsPayload;
@@ -152,6 +153,11 @@ public class ModWorkers {
                 RotateDirectionPayload.TYPE,
                 RotateDirectionPayload.STREAM_CODEC,
                 RotateDirectionPayload::handle
+        );
+        registrar.playToServer(
+                SetGuardModePayload.TYPE,
+                SetGuardModePayload.STREAM_CODEC,
+                SetGuardModePayload::handle
         );
     }
 }

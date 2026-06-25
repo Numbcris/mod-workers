@@ -4,6 +4,7 @@ import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.menu.WorkerMenu;
 import com.cris.modworkers.network.AssignJobPayload;
 import com.cris.modworkers.network.SetCropPayload;
+import com.cris.modworkers.network.SetGuardModePayload;
 import com.cris.modworkers.worker.WorkerJob;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,19 +33,21 @@ import java.util.List;
 
 public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
 
-    private enum Tab { JOB, INVENTORY, CROP, ANIMAL }
+    private enum Tab { JOB, INVENTORY, CROP, ANIMAL, GUARD }
     private Tab currentTab = Tab.INVENTORY;
 
     private Button tabJob;
     private Button tabInventory;
     private Button tabCrop;
     private Button tabAnimal;
+    private Button tabGuard;
 
     // Job tab icon buttons
     private Button[] jobButtons;
     private static final WorkerJob[] ALL_JOBS = {
             WorkerJob.NONE, WorkerJob.FISHER, WorkerJob.LOGGER,
-            WorkerJob.FORESTER, WorkerJob.FARMER, WorkerJob.MINER, WorkerJob.BREEDER
+            WorkerJob.FORESTER, WorkerJob.FARMER, WorkerJob.MINER, WorkerJob.BREEDER,
+            WorkerJob.WARRIOR, WorkerJob.ARCHER, WorkerJob.PRIEST
     };
     private static final ItemStack[] JOB_ICONS = {
             new ItemStack(Items.BARRIER),
@@ -53,8 +56,15 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             new ItemStack(Items.OAK_SAPLING),
             new ItemStack(Items.IRON_HOE),
             new ItemStack(Items.IRON_PICKAXE),
-            new ItemStack(Items.COW_SPAWN_EGG)
+            new ItemStack(Items.COW_SPAWN_EGG),
+            new ItemStack(Items.IRON_SWORD),
+            new ItemStack(Items.BOW),
+            new ItemStack(Items.SPLASH_POTION)
     };
+
+    // Guard tab
+    private List<net.minecraft.world.entity.LivingEntity> nearbyVillagers;
+    private int villagerScrollOffset = 0;
 
     // Crop selector grid
     private List<Item> plantableItems;
@@ -122,11 +132,26 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             }
         }
 
+        // Discover nearby villagers for guard bodyguard mode
+        nearbyVillagers = new ArrayList<>();
+        if (this.minecraft.level != null) {
+            var worker = this.menu.getWorker();
+            var searchBox = worker.getBoundingBox().inflate(48, 10, 48);
+            for (var entity : this.minecraft.level.getEntitiesOfClass(
+                    net.minecraft.world.entity.LivingEntity.class, searchBox,
+                    e -> e.isAlive() && e != worker
+                            && (e instanceof net.minecraft.world.entity.npc.AbstractVillager
+                            || e instanceof WorkerEntity))) {
+                nearbyVillagers.add(entity);
+            }
+        }
+
         // Tab buttons
         WorkerJob currentJob = this.menu.getWorker().getWorkerJob();
         boolean isFarmer = currentJob == WorkerJob.FARMER;
         boolean isBreeder = currentJob == WorkerJob.BREEDER;
-        boolean hasExtraTab = isFarmer || isBreeder;
+        boolean isGuard = currentJob.isGuard();
+        boolean hasExtraTab = isFarmer || isBreeder || isGuard;
         int tabW = hasExtraTab ? 58 : 88;
         tabJob = Button.builder(Component.translatable("gui.modworkers.tab.job"), b -> switchTab(Tab.JOB))
                 .bounds(x, y - 22, tabW, 20).build();
@@ -138,10 +163,14 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         tabAnimal = Button.builder(Component.translatable("gui.modworkers.tab.animal"), b -> switchTab(Tab.ANIMAL))
                 .bounds(x + tabW * 2, y - 22, tabW, 20).build();
         tabAnimal.visible = isBreeder;
+        tabGuard = Button.builder(Component.translatable("gui.modworkers.tab.guard"), b -> switchTab(Tab.GUARD))
+                .bounds(x + tabW * 2, y - 22, tabW, 20).build();
+        tabGuard.visible = isGuard;
         addRenderableWidget(tabJob);
         addRenderableWidget(tabInventory);
         addRenderableWidget(tabCrop);
         addRenderableWidget(tabAnimal);
+        addRenderableWidget(tabGuard);
 
         // Job tab icon buttons
         int btnS = 20;
@@ -176,6 +205,16 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
 
         this.menu.setWorkerSlotsActive(isInv);
         this.menu.setPlayerSlotsActive(isInv);
+
+        boolean showArmor = isInv && WorkerJob.fromOrdinal(this.menu.getWorkerJob()).isGuard();
+        for (int i = 10; i < 14; i++) {
+            if (i < this.menu.slots.size()) {
+                var slot = this.menu.slots.get(i);
+                if (slot instanceof com.cris.modworkers.menu.ToggleableSlot ts) {
+                    ts.setSlotActive(showArmor);
+                }
+            }
+        }
     }
 
     private void assignJob(WorkerJob job) {
@@ -258,6 +297,42 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 }
             }
         }
+        if (currentTab == Tab.GUARD && button == 0) {
+            int gx = this.leftPos;
+            int gy = this.topPos;
+            int centerX = gx + imageWidth / 2;
+            int btnW = 70;
+            int btnH = 18;
+            int patrolX = centerX - btnW - 4;
+            int bodyguardX = centerX + 4;
+            int btnY = gy + 30;
+
+            if (mouseX >= patrolX && mouseX < patrolX + btnW && mouseY >= btnY && mouseY < btnY + btnH) {
+                sendGuardMode(0, null);
+                return true;
+            }
+            if (mouseX >= bodyguardX && mouseX < bodyguardX + btnW && mouseY >= btnY && mouseY < btnY + btnH) {
+                sendGuardMode(1, null);
+                return true;
+            }
+
+            if (this.menu.getGuardMode() == 1) {
+                int listY = btnY + btnH + 6 + 12;
+                int listX = gx + 8;
+                int listW = imageWidth - 16;
+                for (int i = 0; i < VILLAGER_ROWS_VISIBLE; i++) {
+                    int index = villagerScrollOffset + i;
+                    if (index >= nearbyVillagers.size()) break;
+                    int rowY = listY + i * (VILLAGER_ROW_H + 2);
+                    if (mouseX >= listX && mouseX < listX + listW
+                            && mouseY >= rowY && mouseY < rowY + VILLAGER_ROW_H) {
+                        var target = nearbyVillagers.get(index);
+                        sendGuardMode(1, target.getUUID());
+                        return true;
+                    }
+                }
+            }
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -280,6 +355,15 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 cropScrollOffset = Math.max(0, cropScrollOffset - 1);
             } else if (scrollY < 0) {
                 cropScrollOffset = Math.min(maxScroll, cropScrollOffset + 1);
+            }
+            return true;
+        }
+        if (currentTab == Tab.GUARD) {
+            int maxScroll = Math.max(0, nearbyVillagers.size() - VILLAGER_ROWS_VISIBLE);
+            if (scrollY > 0) {
+                villagerScrollOffset = Math.max(0, villagerScrollOffset - 1);
+            } else if (scrollY < 0) {
+                villagerScrollOffset = Math.min(maxScroll, villagerScrollOffset + 1);
             }
             return true;
         }
@@ -329,10 +413,44 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             }
 
             // Regular inventory slots (2-9)
-            for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            for (int i = 2; i < 10; i++) {
                 Slot slot = this.menu.getSlot(i);
                 if (slot.isActive()) {
                     ModTheme.drawSlotBg(graphics, x + slot.x - 1, y + slot.y - 1);
+                }
+            }
+
+            // Armor panel (to the left of main UI, only for guards)
+            WorkerJob wjSlots = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
+            if (wjSlots.isGuard()) {
+                int panelW = 28;
+                int panelH = 4 * 18 + 10;
+                int panelX = x - panelW - 2;
+                int panelY = y + 28;
+
+                graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, ModTheme.FRAME_BG);
+                graphics.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + panelH - 1, ModTheme.PAGE_BG);
+
+                ItemStack[] armorIcons = {
+                        new ItemStack(Items.LEATHER_HELMET),
+                        new ItemStack(Items.LEATHER_CHESTPLATE),
+                        new ItemStack(Items.LEATHER_LEGGINGS),
+                        new ItemStack(Items.LEATHER_BOOTS)
+                };
+
+                for (int i = 0; i < 4; i++) {
+                    int slotIdx = 10 + i;
+                    Slot slot = this.menu.getSlot(slotIdx);
+                    int sx = x + slot.x - 1;
+                    int sy = y + slot.y - 1;
+
+                    graphics.fill(sx - 1, sy - 1, sx + 19, sy + 19, 0xFF6B8BAA);
+                    ModTheme.drawSlotBg(graphics, sx, sy);
+
+                    if (!slot.hasItem()) {
+                        graphics.renderFakeItem(armorIcons[i], sx + 1, sy + 1);
+                        graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0x80C6C6C6);
+                    }
                 }
             }
 
@@ -354,6 +472,9 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
         }
         if (currentTab == Tab.ANIMAL) {
             renderAnimalGrid(graphics, x, y, mouseX, mouseY);
+        }
+        if (currentTab == Tab.GUARD) {
+            renderGuardTab(graphics, x, y, mouseX, mouseY);
         }
 
         // Player inventory slot backgrounds (only in inventory tab)
@@ -581,6 +702,9 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 case FISHER -> Component.translatable("gui.modworkers.slot.fishing_rod");
                 case MINER -> Component.translatable("gui.modworkers.slot.pickaxe");
                 case BREEDER -> Component.translatable("gui.modworkers.slot.sword");
+                case WARRIOR -> Component.translatable("gui.modworkers.slot.guard_sword");
+                case ARCHER -> Component.translatable("gui.modworkers.slot.guard_bow");
+                case PRIEST -> Component.translatable("gui.modworkers.slot.guard_potion");
                 case FORESTER -> Component.translatable("gui.modworkers.slot.saplings");
                 default -> Component.translatable("gui.modworkers.tool_slot_tooltip");
             };
@@ -600,11 +724,76 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                     case MINER -> Component.translatable("gui.modworkers.slot.shovel_or_blocks");
                     case BREEDER -> Component.translatable("gui.modworkers.slot.animal_food");
                     case FORESTER -> Component.translatable("gui.modworkers.slot.saplings");
+                    case WARRIOR -> Component.translatable("gui.modworkers.slot.guard_shield");
+                    case ARCHER -> Component.translatable("gui.modworkers.slot.guard_arrows");
+                    case PRIEST -> Component.translatable("gui.modworkers.slot.guard_potion");
                     default -> Component.translatable("gui.modworkers.spare_slot_tooltip");
                 };
             }
             renderSlotTooltip(graphics, mouseX, mouseY, 1, secTip);
         }
+    }
+
+    private static final int VILLAGER_ROWS_VISIBLE = 4;
+    private static final int VILLAGER_ROW_H = 16;
+
+    private void renderGuardTab(GuiGraphics graphics, int x, int y, int mouseX, int mouseY) {
+        int guardMode = this.menu.getGuardMode();
+        int centerX = x + imageWidth / 2;
+
+        int btnW = 70;
+        int btnH = 18;
+        int patrolX = centerX - btnW - 4;
+        int bodyguardX = centerX + 4;
+        int btnY = y + 30;
+
+        int patrolColor = guardMode == 0 ? 0xFF4A8B4A : ModTheme.SIDEBAR_ROW;
+        int bodyguardColor = guardMode == 1 ? 0xFF4A8B4A : ModTheme.SIDEBAR_ROW;
+
+        graphics.fill(patrolX, btnY, patrolX + btnW, btnY + btnH, patrolColor);
+        graphics.drawCenteredString(this.font,
+                Component.translatable("gui.modworkers.guard_patrol"), patrolX + btnW / 2, btnY + 5, 0xFFFFFFFF);
+
+        graphics.fill(bodyguardX, btnY, bodyguardX + btnW, btnY + btnH, bodyguardColor);
+        graphics.drawCenteredString(this.font,
+                Component.translatable("gui.modworkers.guard_bodyguard"), bodyguardX + btnW / 2, btnY + 5, 0xFFFFFFFF);
+
+        if (guardMode == 1) {
+            int listY = btnY + btnH + 6;
+            int listX = x + 8;
+            int listW = imageWidth - 16;
+
+            graphics.drawString(this.font,
+                    Component.translatable("gui.modworkers.guard_select_target"), listX, listY, ModTheme.TEXT_MID, false);
+            listY += 12;
+
+            for (int i = 0; i < VILLAGER_ROWS_VISIBLE; i++) {
+                int index = villagerScrollOffset + i;
+                if (index >= nearbyVillagers.size()) break;
+
+                var entity = nearbyVillagers.get(index);
+                int rowY = listY + i * (VILLAGER_ROW_H + 2);
+
+                boolean hovered = mouseX >= listX && mouseX < listX + listW
+                        && mouseY >= rowY && mouseY < rowY + VILLAGER_ROW_H;
+                int rowColor = hovered ? ModTheme.SIDEBAR_HOVER : ModTheme.SIDEBAR_ROW;
+                graphics.fill(listX, rowY, listX + listW, rowY + VILLAGER_ROW_H, rowColor);
+
+                String name = entity.hasCustomName()
+                        ? entity.getCustomName().getString()
+                        : entity.getType().getDescription().getString();
+                int dist = (int) entity.distanceTo(this.menu.getWorker());
+                String label = name + " (" + dist + "m)";
+                graphics.drawString(this.font, label, listX + 4, rowY + 4, 0xFFFFFFFF, false);
+            }
+        }
+    }
+
+    private void sendGuardMode(int mode, @javax.annotation.Nullable java.util.UUID targetUUID) {
+        long most = targetUUID != null ? targetUUID.getMostSignificantBits() : 0;
+        long least = targetUUID != null ? targetUUID.getLeastSignificantBits() : 0;
+        PacketDistributor.sendToServer(new SetGuardModePayload(
+                this.menu.getWorker().getId(), mode, most, least));
     }
 
     private void renderSlotTooltip(GuiGraphics graphics, int mouseX, int mouseY, int slotIndex, Component tooltip) {

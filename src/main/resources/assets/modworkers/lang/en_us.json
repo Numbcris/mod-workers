@@ -161,6 +161,20 @@
   "gui.modworkers.zone.chunk_load": "Chunk Loading Mode",
   "gui.modworkers.zone.chunk_loaded": "⛓ Chunk Loaded",
 
+  "gui.modworkers.job.warrior": "Warrior",
+  "gui.modworkers.job.archer": "Archer",
+  "gui.modworkers.job.priest": "Priest",
+  "gui.modworkers.tab.guard": "Guard",
+  "gui.modworkers.guard_mode": "Guard Mode",
+  "gui.modworkers.guard_patrol": "Patrol",
+  "gui.modworkers.guard_bodyguard": "Bodyguard",
+  "gui.modworkers.guard_select_target": "Select target:",
+  "gui.modworkers.slot.guard_sword": "Place Sword",
+  "gui.modworkers.slot.guard_shield": "Place Shield",
+  "gui.modworkers.slot.guard_bow": "Place Bow",
+  "gui.modworkers.slot.guard_arrows": "Place Arrows",
+  "gui.modworkers.slot.guard_potion": "Place Healing Potion",
+
   "key.categories.modworkers": "Mod Workers",
   "key.modworkers.rotate_banner": "Rotate Banner",
   "key.modworkers.vein_mine": "Vein Mine"

@@ -161,6 +161,20 @@
   "gui.modworkers.zone.chunk_load": "Modo Carga de Chunks",
   "gui.modworkers.zone.chunk_loaded": "⛓ Chunk Cargado",
 
+  "gui.modworkers.job.warrior": "Guerrero",
+  "gui.modworkers.job.archer": "Arquero",
+  "gui.modworkers.job.priest": "Sacerdote",
+  "gui.modworkers.tab.guard": "Guardia",
+  "gui.modworkers.guard_mode": "Modo de Guardia",
+  "gui.modworkers.guard_patrol": "Patrullar",
+  "gui.modworkers.guard_bodyguard": "Escolta",
+  "gui.modworkers.guard_select_target": "Elegir objetivo:",
+  "gui.modworkers.slot.guard_sword": "Colocar Espada",
+  "gui.modworkers.slot.guard_shield": "Colocar Escudo",
+  "gui.modworkers.slot.guard_bow": "Colocar Arco",
+  "gui.modworkers.slot.guard_arrows": "Colocar Flechas",
+  "gui.modworkers.slot.guard_potion": "Colocar Poción de Curación",
+
   "key.categories.modworkers": "Mod Workers",
   "key.modworkers.rotate_banner": "Rotar Banderín",
   "key.modworkers.vein_mine": "Minar en Veta"

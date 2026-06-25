@@ -61,6 +61,10 @@ public class ToggleableSlot extends SlotItemHandler {
             case MINER -> canMineStone(stack);
             case BREEDER -> stack.getItem() instanceof net.minecraft.world.item.SwordItem
                     || stack.is(net.minecraft.tags.ItemTags.SWORDS);
+            case WARRIOR -> stack.getItem() instanceof net.minecraft.world.item.SwordItem
+                    || stack.is(net.minecraft.tags.ItemTags.SWORDS);
+            case ARCHER -> stack.getItem() instanceof net.minecraft.world.item.BowItem;
+            case PRIEST -> true;
             case FORESTER, NONE -> true;
         };
     }

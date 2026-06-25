@@ -24,7 +24,8 @@ public class WorkerMenu extends AbstractContainerMenu {
     public static final int DATA_OUT_X = 2;
     public static final int DATA_OUT_Y = 3;
     public static final int DATA_OUT_Z = 4;
-    public static final int DATA_SIZE = 5;
+    public static final int DATA_GUARD_MODE = 5;
+    public static final int DATA_SIZE = 6;
 
     private final WorkerEntity worker;
     private final ContainerData data;
@@ -52,6 +53,7 @@ public class WorkerMenu extends AbstractContainerMenu {
                     case DATA_OUT_X -> worker.getOutputStoragePos() != null ? worker.getOutputStoragePos().getX() : 0;
                     case DATA_OUT_Y -> worker.getOutputStoragePos() != null ? worker.getOutputStoragePos().getY() : 0;
                     case DATA_OUT_Z -> worker.getOutputStoragePos() != null ? worker.getOutputStoragePos().getZ() : 0;
+                    case DATA_GUARD_MODE -> worker.getGuardMode();
                     default -> 0;
                 };
             }
@@ -78,12 +80,20 @@ public class WorkerMenu extends AbstractContainerMenu {
         workerSlots.add(seedSlot);
         addSlot(seedSlot);
         // Slots 2-9: general inventory (2 rows of 4)
-        for (int i = 2; i < WorkerEntity.INVENTORY_SIZE; i++) {
+        for (int i = 2; i < 10; i++) {
             int col = (i - 2) % 4;
             int row = (i - 2) / 4;
             ToggleableSlot slot = new ToggleableSlot(inv, i, 36 + col * 18, 32 + row * 18, worker);
             workerSlots.add(slot);
             addSlot(slot);
+        }
+
+        // Armor slots 10-13 (helmet, chest, legs, boots — top to bottom)
+        for (int i = 0; i < 4; i++) {
+            ToggleableSlot armorSlot = new ToggleableSlot(inv, 10 + i, -24, 32 + i * 18, worker);
+            armorSlot.setSlotActive(false);
+            workerSlots.add(armorSlot);
+            addSlot(armorSlot);
         }
 
         // Player inventory
@@ -121,6 +131,10 @@ public class WorkerMenu extends AbstractContainerMenu {
 
     public int getWorkerJob() {
         return data.get(DATA_JOB);
+    }
+
+    public int getGuardMode() {
+        return data.get(DATA_GUARD_MODE);
     }
 
     public String getInitialCropItem() {

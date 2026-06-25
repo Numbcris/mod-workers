@@ -8,6 +8,9 @@ import com.cris.modworkers.worker.ai.MineGoal;
 import com.cris.modworkers.worker.ai.ForestGoal;
 import com.cris.modworkers.worker.ai.LogGoal;
 import com.cris.modworkers.worker.ai.RestAtBaseGoal;
+import com.cris.modworkers.worker.ai.WarriorGoal;
+import com.cris.modworkers.worker.ai.ArcherGoal;
+import com.cris.modworkers.worker.ai.PriestGoal;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -38,6 +41,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 public class WorkerEntity extends PathfinderMob {
 
@@ -53,7 +57,11 @@ public class WorkerEntity extends PathfinderMob {
     private static final EntityDataAccessor<java.util.Optional<BlockPos>> DATA_INPUT_STORAGE =
             SynchedEntityData.defineId(WorkerEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 
-    public static final int INVENTORY_SIZE = 10;
+    public static final int INVENTORY_SIZE = 14;
+    public static final int ARMOR_HELMET = 10;
+    public static final int ARMOR_CHEST = 11;
+    public static final int ARMOR_LEGS = 12;
+    public static final int ARMOR_BOOTS = 13;
 
     @Nullable private BlockPos homeHeartPos;
     @Nullable private BlockPos workTargetPos;
@@ -66,6 +74,8 @@ public class WorkerEntity extends PathfinderMob {
     private boolean areaCleanedUp = false;
     private String cropItem = "";
     private String animalType = "";
+    private int guardMode = 0;
+    @Nullable private UUID guardTargetUUID;
 
     private final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SIZE);
 
@@ -78,7 +88,9 @@ public class WorkerEntity extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 32.0);
+                .add(Attributes.FOLLOW_RANGE, 32.0)
+                .add(Attributes.ATTACK_DAMAGE, 3.0)
+                .add(Attributes.ARMOR, 0.0);
     }
 
     @Override
@@ -87,6 +99,9 @@ public class WorkerEntity extends PathfinderMob {
         this.goalSelector.addGoal(1, new FishGoal(this));
         this.goalSelector.addGoal(2, new LogGoal(this));
         this.goalSelector.addGoal(3, new ForestGoal(this));
+        this.goalSelector.addGoal(3, new WarriorGoal(this));
+        this.goalSelector.addGoal(3, new ArcherGoal(this));
+        this.goalSelector.addGoal(3, new PriestGoal(this));
         this.goalSelector.addGoal(4, new FarmGoal(this));
         this.goalSelector.addGoal(4, new MineGoal(this));
         this.goalSelector.addGoal(4, new BreedGoal(this));
@@ -171,6 +186,22 @@ public class WorkerEntity extends PathfinderMob {
     public void setOutputStoragePos(@Nullable BlockPos pos) {
         this.outputStoragePos = pos;
         this.entityData.set(DATA_OUTPUT_STORAGE, java.util.Optional.ofNullable(pos));
+    }
+
+    // --- Guard ---
+
+    public int getGuardMode() { return guardMode; }
+    public void setGuardMode(int mode) { this.guardMode = mode; }
+
+    @Nullable
+    public UUID getGuardTarget() { return guardTargetUUID; }
+    public void setGuardTarget(@Nullable UUID target) { this.guardTargetUUID = target; }
+
+    private void syncArmorSlot(int invSlot, EquipmentSlot equipSlot) {
+        ItemStack armorInSlot = inventory.getStackInSlot(invSlot);
+        if (!ItemStack.matches(getItemBySlot(equipSlot), armorInSlot)) {
+            setItemSlot(equipSlot, armorInSlot.copy());
+        }
     }
 
     // --- Work Area ---
@@ -296,7 +327,7 @@ public class WorkerEntity extends PathfinderMob {
     }
 
     public boolean hasInventorySpace() {
-        for (int i = 2; i < INVENTORY_SIZE; i++) {
+        for (int i = 2; i < ARMOR_HELMET; i++) {
             if (inventory.getStackInSlot(i).isEmpty()) {
                 return true;
             }
@@ -306,8 +337,7 @@ public class WorkerEntity extends PathfinderMob {
 
     public ItemStack addItemToInventory(ItemStack stack) {
         ItemStack remaining = stack.copy();
-        // Start from slot 2 to skip tool (0) and secondary (1) slots
-        for (int i = 2; i < INVENTORY_SIZE && !remaining.isEmpty(); i++) {
+        for (int i = 2; i < ARMOR_HELMET && !remaining.isEmpty(); i++) {
             remaining = inventory.insertItem(i, remaining, false);
         }
         return remaining;
@@ -404,6 +434,8 @@ public class WorkerEntity extends PathfinderMob {
         areaColorIndex = tag.getInt("AreaColorIndex");
         cropItem = tag.getString("CropItem");
         animalType = tag.getString("AnimalType");
+        guardMode = tag.getInt("GuardMode");
+        guardTargetUUID = tag.hasUUID("GuardTarget") ? tag.getUUID("GuardTarget") : null;
 
         if (workTargetPos != null) {
             setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
@@ -442,6 +474,13 @@ public class WorkerEntity extends PathfinderMob {
                 setItemSlot(EquipmentSlot.MAINHAND, toolInSlot.copy());
             }
 
+            if (getWorkerJob().isGuard()) {
+                syncArmorSlot(ARMOR_HELMET, EquipmentSlot.HEAD);
+                syncArmorSlot(ARMOR_CHEST, EquipmentSlot.CHEST);
+                syncArmorSlot(ARMOR_LEGS, EquipmentSlot.LEGS);
+                syncArmorSlot(ARMOR_BOOTS, EquipmentSlot.FEET);
+            }
+
             // Morning deposit: all workers dump inventory to output chest at dawn
             if (level() instanceof ServerLevel sl) {
                 long dayTime = sl.getDayTime() % 24000;
@@ -464,10 +503,9 @@ public class WorkerEntity extends PathfinderMob {
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, outputStoragePos, null);
         if (handler == null) return;
 
-        for (int i = 2; i < INVENTORY_SIZE; i++) {
+        for (int i = 2; i < ARMOR_HELMET; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
             if (stack.isEmpty()) continue;
-            // Farmers keep seeds in slot 1, not in inventory
             ItemStack remaining = stack.copy();
             for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
                 remaining = handler.insertItem(slot, remaining, false);
@@ -601,6 +639,10 @@ public class WorkerEntity extends PathfinderMob {
         }
         if (!animalType.isEmpty()) {
             tag.putString("AnimalType", animalType);
+        }
+        tag.putInt("GuardMode", guardMode);
+        if (guardTargetUUID != null) {
+            tag.putUUID("GuardTarget", guardTargetUUID);
         }
     }
 

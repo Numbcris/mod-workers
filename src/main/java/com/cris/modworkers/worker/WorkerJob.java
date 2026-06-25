@@ -7,7 +7,10 @@ public enum WorkerJob {
     FARMER("farmer"),
     MINER("miner"),
     FISHER("fisher"),
-    BREEDER("breeder");
+    BREEDER("breeder"),
+    WARRIOR("warrior"),
+    ARCHER("archer"),
+    PRIEST("priest");
 
     private final String id;
 
@@ -20,7 +23,12 @@ public enum WorkerJob {
     }
 
     public boolean usesArea() {
-        return this == LOGGER || this == FORESTER || this == MINER || this == FARMER || this == BREEDER;
+        return this == LOGGER || this == FORESTER || this == MINER || this == FARMER || this == BREEDER
+                || this == WARRIOR || this == ARCHER || this == PRIEST;
+    }
+
+    public boolean isGuard() {
+        return this == WARRIOR || this == ARCHER || this == PRIEST;
     }
 
     public static WorkerJob fromOrdinal(int ordinal) {
