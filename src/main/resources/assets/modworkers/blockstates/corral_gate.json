@@ -1,20 +1,8 @@
 {
-  "multipart": [
-    {
-      "when": { "facing": "north" },
-      "apply": { "model": "modworkers:block/corral_gate" }
-    },
-    {
-      "when": { "facing": "south" },
-      "apply": { "model": "modworkers:block/corral_gate", "y": 180 }
-    },
-    {
-      "when": { "facing": "east" },
-      "apply": { "model": "modworkers:block/corral_gate", "y": 90 }
-    },
-    {
-      "when": { "facing": "west" },
-      "apply": { "model": "modworkers:block/corral_gate", "y": 270 }
-    }
-  ]
+  "variants": {
+    "facing=north": { "model": "modworkers:block/corral_gate" },
+    "facing=south": { "model": "modworkers:block/corral_gate", "y": 180 },
+    "facing=east":  { "model": "modworkers:block/corral_gate", "y": 90 },
+    "facing=west":  { "model": "modworkers:block/corral_gate", "y": 270 }
+  }
 }

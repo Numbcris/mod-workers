@@ -84,10 +84,6 @@ public class WorkerEntity extends PathfinderMob {
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, -1.0f);
     }
 
-    @Override
-    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
-        return new WorkerPathNavigation(this, level);
-    }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()

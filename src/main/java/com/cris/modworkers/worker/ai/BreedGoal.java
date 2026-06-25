@@ -4,7 +4,6 @@ import com.cris.modworkers.blockentity.CityHeartBlockEntity;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.worker.WorkerJob;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -16,8 +15,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
-import org.slf4j.Logger;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -28,7 +25,6 @@ import java.util.List;
 
 public class BreedGoal extends Goal {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MAX_ADULTS = 6;
 
     private final WorkerEntity worker;
@@ -47,19 +43,12 @@ public class BreedGoal extends Goal {
         this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
 
-    private int canUseLogTimer;
-
     @Override
     public boolean canUse() {
-        if (canUseLogTimer++ % 60 == 0 && worker.getWorkerJob() == WorkerJob.BREEDER) {
-            LOGGER.info("[Breeder] canUse check: job={}, heart={}, animalType='{}', areaSize={}",
-                worker.getWorkerJob(), worker.getHomeHeartPos() != null,
-                worker.getAnimalType(), worker.hasWorkArea() ? worker.getWorkArea().size() : 0);
-        }
         if (worker.getWorkerJob() != WorkerJob.BREEDER) return false;
         if (worker.getHomeHeartPos() == null) return false;
-        if (worker.getAnimalType().isEmpty()) { LOGGER.info("[Breeder] canUse=false: no animal type set"); return false; }
-        if (!worker.hasWorkArea()) { LOGGER.info("[Breeder] canUse=false: no work area"); return false; }
+        if (worker.getAnimalType().isEmpty()) return false;
+        if (!worker.hasWorkArea()) return false;
         return true;
     }
 
@@ -70,7 +59,6 @@ public class BreedGoal extends Goal {
 
     @Override
     public void start() {
-        LOGGER.info("[Breeder] ===== GOAL STARTED =====");
         scanCooldown = 0;
         actionCooldown = 0;
         depositCooldown = 0;
@@ -132,7 +120,6 @@ public class BreedGoal extends Goal {
 
         // Priority 2: Restock food (MOST IMPORTANT — must have food to work)
         if (!hasFood() && worker.getInputStoragePos() != null && restockCooldown <= 0) {
-            LOGGER.info("[Breeder] No food, restocking at {}", worker.getInputStoragePos());
             handleRestock(level);
             return;
         }
@@ -156,16 +143,12 @@ public class BreedGoal extends Goal {
 
             List<Animal> animals = findAnimalsInRange(level, animalType);
             long adultCount = animals.stream().filter(a -> !a.isBaby()).count();
-            LOGGER.info("[Breeder] Scan: {} animals, {} adults, hasFood={}, hasSword={}",
-                    animals.size(), adultCount, hasFood(), findSword() != null);
-
             // 4a: Kill if more than MAX_ADULTS
             if (adultCount > MAX_ADULTS && findSword() != null) {
                 Animal toKill = animals.stream()
                         .filter(a -> !a.isBaby())
                         .findFirst().orElse(null);
                 if (toKill != null) {
-                    LOGGER.info("[Breeder] Target to KILL: {}", toKill.getStringUUID());
                     targetAnimal = toKill;
                     targetForKill = true;
                     return;
@@ -178,7 +161,6 @@ public class BreedGoal extends Goal {
                         .filter(a -> !a.isBaby() && a.getAge() == 0 && !a.isInLove())
                         .findFirst().orElse(null);
                 if (toBreed != null) {
-                    LOGGER.info("[Breeder] Target to BREED: {}", toBreed.getStringUUID());
                     targetAnimal = toBreed;
                     targetForKill = false;
                     return;
@@ -237,7 +219,6 @@ public class BreedGoal extends Goal {
                 actionCooldown = 30;
                 scanCooldown = 0;
             } else {
-                LOGGER.info("[Breeder] Can't breed — no food, dropping target");
                 targetAnimal = null;
             }
         }
@@ -346,7 +327,6 @@ public class BreedGoal extends Goal {
         if (dist > 4.0) {
             restockNavAttempts++;
             if (restockNavAttempts > 200) {
-                LOGGER.info("[Breeder] Gave up reaching storage at {}, dist={}", storagePos, Math.sqrt(dist));
                 restockCooldown = 200;
                 restockNavAttempts = 0;
                 return;
@@ -354,44 +334,10 @@ public class BreedGoal extends Goal {
             if (!worker.getNavigation().isInProgress()) {
                 boolean success = worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 1.0);
                 if (!success) {
-                    // Debug: try pathing to nearby positions to isolate the blocker
-                    boolean canPathNearby = worker.getNavigation().moveTo(
-                            worker.getX() + 5, worker.getY(), worker.getZ() + 5, 1.0);
-                    if (canPathNearby) worker.getNavigation().stop();
-
-                    // Scan for corral gates near the path
-                    var gatePositions = new java.util.ArrayList<BlockPos>();
-                    BlockPos workerBP = worker.blockPosition();
-                    BlockPos storageBP = storagePos;
-                    int minX = Math.min(workerBP.getX(), storageBP.getX()) - 2;
-                    int maxX = Math.max(workerBP.getX(), storageBP.getX()) + 2;
-                    int minZ = Math.min(workerBP.getZ(), storageBP.getZ()) - 2;
-                    int maxZ = Math.max(workerBP.getZ(), storageBP.getZ()) + 2;
-                    for (int gx = minX; gx <= maxX; gx++) {
-                        for (int gz = minZ; gz <= maxZ; gz++) {
-                            for (int gy = workerBP.getY() - 3; gy <= storageBP.getY() + 3; gy++) {
-                                BlockPos bp = new BlockPos(gx, gy, gz);
-                                if (level.getBlockState(bp).getBlock() instanceof com.cris.modworkers.block.CorralGateBlock) {
-                                    gatePositions.add(bp);
-                                }
-                            }
-                        }
-                    }
-                    LOGGER.info("[Breeder] Nav FAILED. dist={}, canPathNearby={}, gatesFound={}, workerPos=({},{},{})",
-                            String.format("%.1f", Math.sqrt(dist)), canPathNearby, gatePositions,
-                            String.format("%.1f", worker.getX()),
-                            String.format("%.1f", worker.getY()),
-                            String.format("%.1f", worker.getZ()));
                     restockCooldown = 100;
                     restockNavAttempts = 0;
                     return;
                 }
-            } else if (restockNavAttempts % 40 == 0) {
-                LOGGER.info("[Breeder] Walking to storage, dist={}, workerPos=({},{},{})",
-                        String.format("%.1f", Math.sqrt(dist)),
-                        String.format("%.1f", worker.getX()),
-                        String.format("%.1f", worker.getY()),
-                        String.format("%.1f", worker.getZ()));
             }
             return;
         }
