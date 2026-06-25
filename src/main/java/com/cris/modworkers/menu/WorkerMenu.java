@@ -89,8 +89,9 @@ public class WorkerMenu extends AbstractContainerMenu {
         }
 
         // Armor slots 10-13 (helmet, chest, legs, boots — top to bottom)
+        // Positioned to the left of the main UI panel (negative x)
         for (int i = 0; i < 4; i++) {
-            ToggleableSlot armorSlot = new ToggleableSlot(inv, 10 + i, -24, 32 + i * 18, worker);
+            ToggleableSlot armorSlot = new ToggleableSlot(inv, 10 + i, -25, 33 + i * 18, worker);
             armorSlot.setSlotActive(false);
             workerSlots.add(armorSlot);
             addSlot(armorSlot);

@@ -381,6 +381,17 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 jobButtons[i].active = ALL_JOBS[i] != job;
             }
         }
+
+        boolean showArmor = currentTab == Tab.INVENTORY
+                && WorkerJob.fromOrdinal(this.menu.getWorkerJob()).isGuard();
+        for (int i = 10; i < 14; i++) {
+            if (i < this.menu.slots.size()) {
+                var slot = this.menu.slots.get(i);
+                if (slot instanceof com.cris.modworkers.menu.ToggleableSlot ts) {
+                    ts.setSlotActive(showArmor);
+                }
+            }
+        }
     }
 
     @Override
@@ -423,10 +434,11 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
             // Armor panel (to the left of main UI, only for guards)
             WorkerJob wjSlots = WorkerJob.fromOrdinal(this.menu.getWorkerJob());
             if (wjSlots.isGuard()) {
-                int panelW = 28;
-                int panelH = 4 * 18 + 10;
-                int panelX = x - panelW - 2;
-                int panelY = y + 28;
+                Slot firstArmor = this.menu.getSlot(10);
+                int panelX = x + firstArmor.x - 5;
+                int panelY = y + firstArmor.y - 5;
+                int panelW = 26;
+                int panelH = 4 * 18 + 8;
 
                 graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, ModTheme.FRAME_BG);
                 graphics.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + panelH - 1, ModTheme.PAGE_BG);
@@ -439,8 +451,7 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 };
 
                 for (int i = 0; i < 4; i++) {
-                    int slotIdx = 10 + i;
-                    Slot slot = this.menu.getSlot(slotIdx);
+                    Slot slot = this.menu.getSlot(10 + i);
                     int sx = x + slot.x - 1;
                     int sy = y + slot.y - 1;
 
@@ -731,6 +742,18 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 };
             }
             renderSlotTooltip(graphics, mouseX, mouseY, 1, secTip);
+
+            if (wj.isGuard()) {
+                Component[] armorTips = {
+                        Component.translatable("gui.modworkers.slot.armor_helmet"),
+                        Component.translatable("gui.modworkers.slot.armor_chest"),
+                        Component.translatable("gui.modworkers.slot.armor_legs"),
+                        Component.translatable("gui.modworkers.slot.armor_boots")
+                };
+                for (int ai = 0; ai < 4; ai++) {
+                    renderSlotTooltip(graphics, mouseX, mouseY, 10 + ai, armorTips[ai]);
+                }
+            }
         }
     }
 
@@ -785,6 +808,18 @@ public class WorkerScreen extends AbstractContainerScreen<WorkerMenu> {
                 int dist = (int) entity.distanceTo(this.menu.getWorker());
                 String label = name + " (" + dist + "m)";
                 graphics.drawString(this.font, label, listX + 4, rowY + 4, 0xFFFFFFFF, false);
+            }
+
+            if (nearbyVillagers.size() > VILLAGER_ROWS_VISIBLE) {
+                int scrollBarX = listX + listW + 2;
+                int scrollBarH = VILLAGER_ROWS_VISIBLE * (VILLAGER_ROW_H + 2) - 2;
+                int scrollBarY = listY;
+                graphics.fill(scrollBarX, scrollBarY, scrollBarX + 4, scrollBarY + scrollBarH, ModTheme.FRAME_BG);
+
+                int maxScroll = nearbyVillagers.size() - VILLAGER_ROWS_VISIBLE;
+                int thumbH = Math.max(8, scrollBarH * VILLAGER_ROWS_VISIBLE / nearbyVillagers.size());
+                int thumbY = scrollBarY + (maxScroll > 0 ? villagerScrollOffset * (scrollBarH - thumbH) / maxScroll : 0);
+                graphics.fill(scrollBarX, thumbY, scrollBarX + 4, thumbY + thumbH, ModTheme.BORDER_LIGHT);
             }
         }
     }

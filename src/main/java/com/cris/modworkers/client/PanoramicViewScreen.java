@@ -82,21 +82,28 @@ public class PanoramicViewScreen extends Screen {
     private static final int COLOR_UNLOADED = 0xFF2A2A2A;
 
     private static final WorkerJob[] AREA_JOBS = {
-            WorkerJob.LOGGER, WorkerJob.FORESTER, WorkerJob.MINER, WorkerJob.FARMER, WorkerJob.BREEDER
+            WorkerJob.LOGGER, WorkerJob.FORESTER, WorkerJob.MINER, WorkerJob.FARMER, WorkerJob.BREEDER,
+            WorkerJob.WARRIOR, WorkerJob.ARCHER, WorkerJob.PRIEST
     };
     private static final ItemStack[] JOB_ICONS = {
             new ItemStack(Items.IRON_AXE),
             new ItemStack(Items.OAK_SAPLING),
             new ItemStack(Items.IRON_PICKAXE),
             new ItemStack(Items.IRON_HOE),
-            new ItemStack(Items.COW_SPAWN_EGG)
+            new ItemStack(Items.COW_SPAWN_EGG),
+            new ItemStack(Items.IRON_SWORD),
+            new ItemStack(Items.BOW),
+            new ItemStack(Items.SPLASH_POTION)
     };
     private static final String[] JOB_KEYS = {
             "gui.modworkers.job.logger",
             "gui.modworkers.job.forester",
             "gui.modworkers.job.miner",
             "gui.modworkers.job.farmer",
-            "gui.modworkers.job.breeder"
+            "gui.modworkers.job.breeder",
+            "gui.modworkers.job.warrior",
+            "gui.modworkers.job.archer",
+            "gui.modworkers.job.priest"
     };
 
     private int workerBtnH = 16;

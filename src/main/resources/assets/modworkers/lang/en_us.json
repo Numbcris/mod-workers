@@ -174,6 +174,10 @@
   "gui.modworkers.slot.guard_bow": "Place Bow",
   "gui.modworkers.slot.guard_arrows": "Place Arrows",
   "gui.modworkers.slot.guard_potion": "Place Healing Potion",
+  "gui.modworkers.slot.armor_helmet": "Place Helmet",
+  "gui.modworkers.slot.armor_chest": "Place Chestplate",
+  "gui.modworkers.slot.armor_legs": "Place Leggings",
+  "gui.modworkers.slot.armor_boots": "Place Boots",
 
   "key.categories.modworkers": "Mod Workers",
   "key.modworkers.rotate_banner": "Rotate Banner",

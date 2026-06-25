@@ -34,6 +34,11 @@ public class CorralGateBlock extends FenceGateBlock {
 
     public CorralGateBlock(WoodType type, Properties props) {
         super(type, props);
+        this.registerDefaultState(this.stateDefinition.any()
+                .setValue(FACING, net.minecraft.core.Direction.NORTH)
+                .setValue(OPEN, true)
+                .setValue(POWERED, false)
+                .setValue(IN_WALL, false));
     }
 
     @SuppressWarnings("unchecked")
@@ -49,21 +54,22 @@ public class CorralGateBlock extends FenceGateBlock {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (context instanceof EntityCollisionContext ecc && ecc.getEntity() != null) {
-            if (!(ecc.getEntity() instanceof Animal)) {
-                return Shapes.empty();
-            }
-            Direction facing = state.getValue(FACING);
-            double entityPos = facing.getAxis() == Direction.Axis.Z
-                    ? ecc.getEntity().getZ() - (pos.getZ() + 0.5)
-                    : ecc.getEntity().getX() - (pos.getX() + 0.5);
-            double facingSign = facing.getAxis() == Direction.Axis.Z
-                    ? facing.getStepZ()
-                    : facing.getStepX();
-            double rel = entityPos * facingSign;
-            if (rel < 0) {
-                return Shapes.empty();
-            }
+        if (!(context instanceof EntityCollisionContext ecc) || ecc.getEntity() == null) {
+            return Shapes.empty();
+        }
+        if (!(ecc.getEntity() instanceof Animal)) {
+            return Shapes.empty();
+        }
+        Direction facing = state.getValue(FACING);
+        double entityPos = facing.getAxis() == Direction.Axis.Z
+                ? ecc.getEntity().getZ() - (pos.getZ() + 0.5)
+                : ecc.getEntity().getX() - (pos.getX() + 0.5);
+        double facingSign = facing.getAxis() == Direction.Axis.Z
+                ? facing.getStepZ()
+                : facing.getStepX();
+        double rel = entityPos * facingSign;
+        if (rel < 0) {
+            return Shapes.empty();
         }
         return FENCE_COLLISION;
     }
@@ -95,7 +101,12 @@ public class CorralGateBlock extends FenceGateBlock {
                 facing = DIRECTIONS[idx];
             }
         }
-        return this.defaultBlockState().setValue(FACING, facing);
+        return this.defaultBlockState().setValue(FACING, facing).setValue(OPEN, true);
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return true;
     }
 
     @Override
@@ -103,7 +114,10 @@ public class CorralGateBlock extends FenceGateBlock {
         if (mob instanceof com.cris.modworkers.entity.WorkerEntity) {
             return PathType.OPEN;
         }
-        return PathType.BLOCKED;
+        if (mob != null) {
+            return PathType.BLOCKED;
+        }
+        return null;
     }
 
     @Override
@@ -111,6 +125,9 @@ public class CorralGateBlock extends FenceGateBlock {
         if (mob instanceof com.cris.modworkers.entity.WorkerEntity) {
             return originalType;
         }
-        return PathType.BLOCKED;
+        if (mob != null) {
+            return PathType.BLOCKED;
+        }
+        return null;
     }
 }

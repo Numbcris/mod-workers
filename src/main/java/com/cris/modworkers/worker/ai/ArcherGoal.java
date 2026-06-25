@@ -34,7 +34,7 @@ public class ArcherGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return worker.getWorkerJob() == WorkerJob.ARCHER && findBow() != null && hasArrows();
+        return worker.getWorkerJob() == WorkerJob.ARCHER && findBow() != null;
     }
 
     @Override
@@ -125,6 +125,7 @@ public class ArcherGoal extends Goal {
 
         if (shootCooldown > 0) return;
         if (!worker.hasLineOfSight(attackTarget)) return;
+        if (!hasArrows()) return;
 
         shootCooldown = 30;
 

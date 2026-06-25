@@ -90,14 +90,12 @@ public class BreedGoal extends Goal {
     @Override
     public void tick() {
         if (!(worker.level() instanceof ServerLevel level)) return;
-        if (scanCooldown <= 1) LOGGER.info("[Breeder] tick running, scan in {}", scanCooldown);
 
         if (scanCooldown > 0) scanCooldown--;
         if (actionCooldown > 0) actionCooldown--;
         if (depositCooldown > 0) depositCooldown--;
         if (idleCooldown > 0) idleCooldown--;
         if (restockCooldown > 0) restockCooldown--;
-
 
         if (worker.isResting()) {
             if (idleCooldown <= 0) {
@@ -107,7 +105,21 @@ public class BreedGoal extends Goal {
             return;
         }
 
-        // Priority 1: Deposit
+        // Passive: pick up nearby items (within 4 blocks)
+        if (worker.hasInventorySpace()) {
+            for (var itemEntity : level.getEntitiesOfClass(
+                    net.minecraft.world.entity.item.ItemEntity.class,
+                    worker.getBoundingBox().inflate(4))) {
+                ItemStack remaining = worker.addItemToInventory(itemEntity.getItem().copy());
+                if (remaining.isEmpty()) {
+                    itemEntity.discard();
+                } else if (remaining.getCount() < itemEntity.getItem().getCount()) {
+                    itemEntity.setItem(remaining);
+                }
+            }
+        }
+
+        // Priority 1: Deposit when inventory full
         if (depositingTrip) {
             handleDeposit(level);
             return;
@@ -118,15 +130,16 @@ public class BreedGoal extends Goal {
             return;
         }
 
-        // Priority 2: Restock
+        // Priority 2: Restock food (MOST IMPORTANT — must have food to work)
         if (!hasFood() && worker.getInputStoragePos() != null && restockCooldown <= 0) {
+            LOGGER.info("[Breeder] No food, restocking at {}", worker.getInputStoragePos());
             handleRestock(level);
             return;
         }
 
         // Priority 3: Handle current target
         if (targetAnimal != null) {
-            if (!targetAnimal.isAlive()) {
+            if (!targetAnimal.isAlive() || targetAnimal.isRemoved()) {
                 targetAnimal = null;
                 actionCooldown = 20;
             } else {
@@ -135,7 +148,7 @@ public class BreedGoal extends Goal {
             }
         }
 
-        // Priority 4: Find work
+        // Priority 4: Scan for work
         if (scanCooldown <= 0) {
             scanCooldown = 40;
             EntityType<?> animalType = getAnimalEntityType();
@@ -143,27 +156,29 @@ public class BreedGoal extends Goal {
 
             List<Animal> animals = findAnimalsInRange(level, animalType);
             long adultCount = animals.stream().filter(a -> !a.isBaby()).count();
-            LOGGER.info("[Breeder] Scan result: {} animals, {} adults, hasFood={}",
-                    animals.size(), adultCount, hasFood());
+            LOGGER.info("[Breeder] Scan: {} animals, {} adults, hasFood={}, hasSword={}",
+                    animals.size(), adultCount, hasFood(), findSword() != null);
 
-            // Must kill: more than MAX_ADULTS
+            // 4a: Kill if more than MAX_ADULTS
             if (adultCount > MAX_ADULTS && findSword() != null) {
                 Animal toKill = animals.stream()
                         .filter(a -> !a.isBaby())
                         .findFirst().orElse(null);
                 if (toKill != null) {
+                    LOGGER.info("[Breeder] Target to KILL: {}", toKill.getStringUUID());
                     targetAnimal = toKill;
                     targetForKill = true;
                     return;
                 }
             }
 
-            // Try breeding if has food and there are at least 2 adults
+            // 4b: Breed if has food and >= 2 breedable adults
             if (hasFood() && adultCount >= 2) {
                 Animal toBreed = animals.stream()
                         .filter(a -> !a.isBaby() && a.getAge() == 0 && !a.isInLove())
                         .findFirst().orElse(null);
                 if (toBreed != null) {
+                    LOGGER.info("[Breeder] Target to BREED: {}", toBreed.getStringUUID());
                     targetAnimal = toBreed;
                     targetForKill = false;
                     return;
@@ -221,6 +236,9 @@ public class BreedGoal extends Goal {
                 targetAnimal = null;
                 actionCooldown = 30;
                 scanCooldown = 0;
+            } else {
+                LOGGER.info("[Breeder] Can't breed — no food, dropping target");
+                targetAnimal = null;
             }
         }
     }
@@ -287,8 +305,25 @@ public class BreedGoal extends Goal {
         }
     }
 
+    @Nullable private Animal cachedFoodChecker;
+    private String cachedFoodCheckerType = "";
+
     private boolean isAnimalFood(ItemStack stack) {
-        return true;
+        String typeId = worker.getAnimalType();
+        if (typeId.isEmpty()) return false;
+        if (cachedFoodChecker == null || !cachedFoodCheckerType.equals(typeId)) {
+            EntityType<?> type = getAnimalEntityType();
+            if (type == null) return false;
+            Entity testEntity = type.create(worker.level());
+            if (testEntity instanceof Animal animal) {
+                cachedFoodChecker = animal;
+                cachedFoodCheckerType = typeId;
+            } else {
+                if (testEntity != null) testEntity.discard();
+                return false;
+            }
+        }
+        return cachedFoodChecker.isFood(stack);
     }
 
     @Nullable
@@ -301,17 +336,43 @@ public class BreedGoal extends Goal {
 
     // --- Restock ---
 
+    private int restockNavAttempts = 0;
+
     private void handleRestock(ServerLevel level) {
         BlockPos storagePos = worker.getInputStoragePos();
         if (storagePos == null) return;
 
         double dist = worker.distanceToSqr(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5);
         if (dist > 4.0) {
+            restockNavAttempts++;
+            if (restockNavAttempts > 200) {
+                LOGGER.info("[Breeder] Gave up reaching storage at {}, dist={}", storagePos, Math.sqrt(dist));
+                restockCooldown = 200;
+                restockNavAttempts = 0;
+                return;
+            }
             if (!worker.getNavigation().isInProgress()) {
-                worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 1.0);
+                boolean success = worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 1.0);
+                if (!success) {
+                    LOGGER.info("[Breeder] Navigation to storage FAILED at {}, dist={}, workerPos=({},{},{})",
+                            storagePos, Math.sqrt(dist),
+                            String.format("%.1f", worker.getX()),
+                            String.format("%.1f", worker.getY()),
+                            String.format("%.1f", worker.getZ()));
+                    restockCooldown = 100;
+                    restockNavAttempts = 0;
+                    return;
+                }
+            } else if (restockNavAttempts % 40 == 0) {
+                LOGGER.info("[Breeder] Walking to storage, dist={}, workerPos=({},{},{})",
+                        String.format("%.1f", Math.sqrt(dist)),
+                        String.format("%.1f", worker.getX()),
+                        String.format("%.1f", worker.getY()),
+                        String.format("%.1f", worker.getZ()));
             }
             return;
         }
+        restockNavAttempts = 0;
         worker.getNavigation().stop();
         IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, storagePos, null);
         if (handler == null) {

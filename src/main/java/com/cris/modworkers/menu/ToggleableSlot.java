@@ -98,6 +98,15 @@ public class ToggleableSlot extends SlotItemHandler {
         if (job == WorkerJob.BREEDER) {
             return false;
         }
+        if (job == WorkerJob.WARRIOR) {
+            return stack.getItem() instanceof net.minecraft.world.item.ShieldItem;
+        }
+        if (job == WorkerJob.ARCHER) {
+            return stack.is(net.minecraft.world.item.Items.ARROW);
+        }
+        if (job == WorkerJob.PRIEST) {
+            return true;
+        }
         // Spare tool: same validation as tool slot
         return isValidTool(stack, job);
     }

@@ -82,6 +82,7 @@ public class WorkerEntity extends PathfinderMob {
     public WorkerEntity(EntityType<? extends WorkerEntity> type, Level level) {
         super(type, level);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, -1.0f);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.FENCE, 0.0f);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -95,6 +96,9 @@ public class WorkerEntity extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
+        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation groundNav) {
+            groundNav.setCanWalkOverFences(true);
+        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FishGoal(this));
         this.goalSelector.addGoal(2, new LogGoal(this));
@@ -479,6 +483,10 @@ public class WorkerEntity extends PathfinderMob {
                 syncArmorSlot(ARMOR_CHEST, EquipmentSlot.CHEST);
                 syncArmorSlot(ARMOR_LEGS, EquipmentSlot.LEGS);
                 syncArmorSlot(ARMOR_BOOTS, EquipmentSlot.FEET);
+                ItemStack offhandItem = inventory.getStackInSlot(SECONDARY_SLOT);
+                if (!ItemStack.matches(getOffhandItem(), offhandItem)) {
+                    setItemSlot(EquipmentSlot.OFFHAND, offhandItem.copy());
+                }
             }
 
             // Morning deposit: all workers dump inventory to output chest at dawn
