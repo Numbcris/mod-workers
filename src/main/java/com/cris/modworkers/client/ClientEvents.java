@@ -29,5 +29,6 @@ public class ClientEvents {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.CITY_HEART.get(), CityHeartScreen::new);
         event.register(ModMenuTypes.WORKER.get(), WorkerScreen::new);
+        event.register(ModMenuTypes.STORAGE_CRAFT.get(), StorageCraftScreen::new);
     }
 }

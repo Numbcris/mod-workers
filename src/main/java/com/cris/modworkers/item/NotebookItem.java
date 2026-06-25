@@ -1,9 +1,13 @@
 package com.cris.modworkers.item;
 
+import com.cris.modworkers.blockentity.CityHeartBlockEntity;
+import com.cris.modworkers.city.CityManager;
 import com.cris.modworkers.city.WorkerEventLog;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.network.SyncEventsPayload;
 import com.cris.modworkers.worker.WorkerJob;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +38,8 @@ public class NotebookItem extends Item {
             List<SyncEventsPayload.AlertData> alertData = new ArrayList<>();
             for (WorkerEventLog.AlertEntry alert : log.getAlerts()) {
                 alertData.add(new SyncEventsPayload.AlertData(
-                        alert.gameTime(), alert.workerName(), alert.alertKey(), alert.detail()));
+                        alert.gameTime(), alert.workerName(), alert.alertKey(), alert.detail(),
+                        alert.workerUUID(), alert.resolved()));
             }
 
             // Worker status
@@ -46,10 +51,24 @@ public class NotebookItem extends Item {
                 String job = worker.getWorkerJob().getId();
                 String status = getWorkerStatus(worker);
                 String problem = getWorkerProblem(worker);
-                statusData.add(new SyncEventsPayload.WorkerStatus(name, job, status, problem));
+                statusData.add(new SyncEventsPayload.WorkerStatus(name, job, status, problem, worker.getUUID().toString()));
             }
 
-            PacketDistributor.sendToPlayer(sp, new SyncEventsPayload(alertData, statusData));
+            // Heart level + linked storages
+            CityManager cm = CityManager.get(serverLevel);
+            int heartLevel = 1;
+            if (cm.hasHeart()) {
+                BlockEntity be = serverLevel.getBlockEntity(cm.getHeartPos());
+                if (be instanceof CityHeartBlockEntity cityHeart) {
+                    heartLevel = cityHeart.getHeartLevel();
+                }
+            }
+            List<Long> linkedStorages = new ArrayList<>();
+            for (BlockPos pos : cm.getLinkedStorages()) {
+                linkedStorages.add(pos.asLong());
+            }
+
+            PacketDistributor.sendToPlayer(sp, new SyncEventsPayload(alertData, statusData, heartLevel, linkedStorages));
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }

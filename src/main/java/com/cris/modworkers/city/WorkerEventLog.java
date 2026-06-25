@@ -20,7 +20,8 @@ public class WorkerEventLog extends SavedData {
 
     private final List<AlertEntry> alerts = new ArrayList<>();
 
-    public record AlertEntry(long gameTime, String workerName, String alertKey, String detail) {
+    public record AlertEntry(long gameTime, String workerName, String alertKey, String detail,
+                             String workerUUID, boolean resolved) {
 
         public CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -28,6 +29,8 @@ public class WorkerEventLog extends SavedData {
             tag.putString("Worker", workerName);
             tag.putString("Alert", alertKey);
             tag.putString("Detail", detail);
+            tag.putString("WorkerUUID", workerUUID);
+            tag.putBoolean("Resolved", resolved);
             return tag;
         }
 
@@ -36,7 +39,9 @@ public class WorkerEventLog extends SavedData {
                     tag.getLong("Time"),
                     tag.getString("Worker"),
                     tag.getString("Alert"),
-                    tag.getString("Detail")
+                    tag.getString("Detail"),
+                    tag.contains("WorkerUUID") ? tag.getString("WorkerUUID") : "",
+                    tag.contains("Resolved") && tag.getBoolean("Resolved")
             );
         }
     }
@@ -70,9 +75,9 @@ public class WorkerEventLog extends SavedData {
         return tag;
     }
 
-    public void addAlert(ServerLevel level, String workerName, String alertKey, String detail) {
+    public void addAlert(ServerLevel level, String workerName, String workerUUID, String alertKey, String detail) {
         long gameTime = level.getGameTime();
-        alerts.add(new AlertEntry(gameTime, workerName, alertKey, detail));
+        alerts.add(new AlertEntry(gameTime, workerName, alertKey, detail, workerUUID, false));
         while (alerts.size() > MAX_ALERTS) {
             alerts.removeFirst();
         }

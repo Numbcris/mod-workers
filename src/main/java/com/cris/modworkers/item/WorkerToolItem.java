@@ -4,6 +4,7 @@ import com.cris.modworkers.block.CityHeartBlock;
 import com.cris.modworkers.block.FishingBannerBlock;
 import com.cris.modworkers.blockentity.CityHeartBlockEntity;
 import com.cris.modworkers.blockentity.FishingBannerBlockEntity;
+import com.cris.modworkers.city.CityManager;
 import com.cris.modworkers.client.StorageAssignScreen;
 import com.cris.modworkers.entity.WorkerEntity;
 import com.cris.modworkers.menu.WorkerMenu;
@@ -40,6 +41,10 @@ public class WorkerToolItem extends Item {
     private static final Map<UUID, UUID> selectedWorkers = new HashMap<>();
     private static final Map<UUID, Component> selectedWorkerNames = new HashMap<>();
 
+    // Link-storage mode: player UUID → heart BlockPos (tracked on both sides independently)
+    private static final Map<UUID, BlockPos> linkStorageModeClient = new HashMap<>();
+    private static final Map<UUID, BlockPos> linkStorageModeServer = new HashMap<>();
+
     public WorkerToolItem(Properties properties) {
         super(properties);
     }
@@ -71,12 +76,33 @@ public class WorkerToolItem extends Item {
 
         if (player == null) return InteractionResult.PASS;
 
-        // City Heart: open menu
+        // City Heart: open menu, or Shift+Click to enter link-storage mode
         if (state.getBlock() instanceof CityHeartBlock) {
-            if (!level.isClientSide) {
-                BlockEntity be = level.getBlockEntity(context.getClickedPos());
-                if (be instanceof CityHeartBlockEntity cityHeart) {
-                    ((ServerPlayer) player).openMenu(cityHeart, context.getClickedPos());
+            UUID pid = player.getUUID();
+            if (player.isShiftKeyDown()) {
+                if (level.isClientSide) {
+                    if (linkStorageModeClient.containsKey(pid)) {
+                        linkStorageModeClient.remove(pid);
+                        player.displayClientMessage(
+                                Component.translatable("message.modworkers.link_mode_cancelled"), true);
+                    } else {
+                        linkStorageModeClient.put(pid, context.getClickedPos());
+                        player.displayClientMessage(
+                                Component.translatable("message.modworkers.link_mode_active"), true);
+                    }
+                } else {
+                    if (linkStorageModeServer.containsKey(pid)) {
+                        linkStorageModeServer.remove(pid);
+                    } else {
+                        linkStorageModeServer.put(pid, context.getClickedPos());
+                    }
+                }
+            } else {
+                if (!level.isClientSide) {
+                    BlockEntity be = level.getBlockEntity(context.getClickedPos());
+                    if (be instanceof CityHeartBlockEntity cityHeart) {
+                        ((ServerPlayer) player).openMenu(cityHeart, context.getClickedPos());
+                    }
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -104,8 +130,37 @@ public class WorkerToolItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        // Storage block: assign to selected worker
+        // Storage block: link to city OR assign to selected worker
         if (level.getCapability(Capabilities.ItemHandler.BLOCK, context.getClickedPos(), null) != null) {
+            UUID pid = player.getUUID();
+
+            // Link-storage mode (client: suppress normal UI; server: do the actual linking)
+            if (level.isClientSide && linkStorageModeClient.containsKey(pid)) {
+                linkStorageModeClient.remove(pid);
+                return InteractionResult.sidedSuccess(true);
+            }
+            if (!level.isClientSide) {
+                BlockPos heartPos = linkStorageModeServer.remove(pid);
+                if (heartPos != null) {
+                    BlockEntity heartBe = level.getBlockEntity(heartPos);
+                    if (heartBe instanceof CityHeartBlockEntity cityHeart) {
+                        BlockPos storagePos = context.getClickedPos();
+                        if (cityHeart.isBlockInRange(storagePos.getX(), storagePos.getZ())) {
+                            CityManager.get((ServerLevel) level).addLinkedStorage(storagePos);
+                            player.displayClientMessage(
+                                    Component.translatable("message.modworkers.storage_linked")
+                                            .withStyle(ChatFormatting.GREEN), true);
+                        } else {
+                            player.displayClientMessage(
+                                    Component.translatable("message.modworkers.storage_out_of_range")
+                                            .withStyle(ChatFormatting.RED), true);
+                        }
+                    }
+                    return InteractionResult.CONSUME;
+                }
+            }
+
+            // Normal behavior: assign storage to selected worker
             UUID selectedUUID = getSelectedWorker(player);
             if (selectedUUID != null) {
                 if (level.isClientSide) {

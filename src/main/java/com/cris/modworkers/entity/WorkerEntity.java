@@ -79,11 +79,27 @@ public class WorkerEntity extends PathfinderMob {
 
     private final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SIZE);
 
+    // Force-chunk tracking — keeps this worker's chunk always loaded
+    private net.minecraft.world.level.ChunkPos lastForcedChunk = null;
+    private BlockPos lastForcedOwnerPos = null;
+
     public WorkerEntity(EntityType<? extends WorkerEntity> type, Level level) {
         super(type, level);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, -1.0f);
     }
 
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide && level() instanceof ServerLevel sl) {
+            BlockPos ownerPos = blockPosition().immutable();
+            net.minecraft.world.level.ChunkPos cp = new net.minecraft.world.level.ChunkPos(ownerPos);
+            com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(sl, ownerPos, cp.x, cp.z, true, true);
+            lastForcedChunk = cp;
+            lastForcedOwnerPos = ownerPos;
+        }
+    }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
@@ -297,7 +313,7 @@ public class WorkerEntity extends PathfinderMob {
     public void logAlert(String alertKey, String detail) {
         if (level() instanceof ServerLevel sl) {
             String name = getCustomName() != null ? getCustomName().getString() : "Worker";
-            com.cris.modworkers.city.WorkerEventLog.get(sl).addAlert(sl, name, alertKey, detail);
+            com.cris.modworkers.city.WorkerEventLog.get(sl).addAlert(sl, name, getUUID().toString(), alertKey, detail);
         }
     }
 
@@ -361,6 +377,12 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void remove(RemovalReason reason) {
         LOGGER.info("Worker {} REMOVED reason={} at {},{},{}", getCustomName(), reason, getX(), getY(), getZ());
+        if (!level().isClientSide && level() instanceof ServerLevel sl && lastForcedOwnerPos != null) {
+            net.minecraft.world.level.ChunkPos cp = new net.minecraft.world.level.ChunkPos(lastForcedOwnerPos);
+            com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(sl, lastForcedOwnerPos, cp.x, cp.z, false, true);
+            lastForcedOwnerPos = null;
+            lastForcedChunk = null;
+        }
         super.remove(reason);
     }
 
@@ -451,6 +473,21 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && tickCount % 100 == 0 && level() instanceof ServerLevel sl) {
+            BlockPos nowPos = blockPosition().immutable();
+            com.cris.modworkers.city.CityManager.get(sl).updateWorkerPos(getUUID(), nowPos);
+            // Update force-chunk if the worker moved to a different chunk
+            net.minecraft.world.level.ChunkPos newCp = new net.minecraft.world.level.ChunkPos(nowPos);
+            if (lastForcedChunk == null || !lastForcedChunk.equals(newCp)) {
+                if (lastForcedOwnerPos != null) {
+                    com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(
+                            sl, lastForcedOwnerPos, lastForcedChunk.x, lastForcedChunk.z, false, true);
+                }
+                com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(sl, nowPos, newCp.x, newCp.z, true, true);
+                lastForcedChunk = newCp;
+                lastForcedOwnerPos = nowPos;
+            }
+        }
         if (!level().isClientSide) {
             if (!areaCleanedUp && !workArea.isEmpty() && level() instanceof ServerLevel sl) {
                 if (homeHeartPos == null) {

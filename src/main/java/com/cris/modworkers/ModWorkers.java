@@ -12,6 +12,16 @@ import com.cris.modworkers.init.ModMenuTypes;
 import com.cris.modworkers.network.AssignJobPayload;
 import com.cris.modworkers.network.AssignStoragePayload;
 import com.cris.modworkers.network.DismissAlertPayload;
+import com.cris.modworkers.network.StoreToStoragePayload;
+import com.cris.modworkers.network.TakeFromStoragePayload;
+import com.cris.modworkers.network.TeleportToWorkerPayload;
+import com.cris.modworkers.network.MarkAlertResolvedPayload;
+import com.cris.modworkers.network.OpenWorkerMenuPayload;
+import com.cris.modworkers.network.UnlinkStoragePayload;
+import com.cris.modworkers.network.OpenLinkedStoragePayload;
+import com.cris.modworkers.network.RequestStorageItemsPayload;
+import com.cris.modworkers.network.SyncStorageItemsPayload;
+import com.cris.modworkers.network.CraftFromStoragePayload;
 import com.cris.modworkers.network.EditAreaPayload;
 import com.cris.modworkers.network.HireWorkerPayload;
 import com.cris.modworkers.network.RequestWorkerAreasPayload;
@@ -78,6 +88,56 @@ public class ModWorkers {
                 DismissAlertPayload.TYPE,
                 DismissAlertPayload.STREAM_CODEC,
                 DismissAlertPayload::handle
+        );
+        registrar.playToServer(
+                TakeFromStoragePayload.TYPE,
+                TakeFromStoragePayload.STREAM_CODEC,
+                TakeFromStoragePayload::handle
+        );
+        registrar.playToServer(
+                StoreToStoragePayload.TYPE,
+                StoreToStoragePayload.STREAM_CODEC,
+                StoreToStoragePayload::handle
+        );
+        registrar.playToServer(
+                TeleportToWorkerPayload.TYPE,
+                TeleportToWorkerPayload.STREAM_CODEC,
+                TeleportToWorkerPayload::handle
+        );
+        registrar.playToServer(
+                MarkAlertResolvedPayload.TYPE,
+                MarkAlertResolvedPayload.STREAM_CODEC,
+                MarkAlertResolvedPayload::handle
+        );
+        registrar.playToServer(
+                OpenWorkerMenuPayload.TYPE,
+                OpenWorkerMenuPayload.STREAM_CODEC,
+                OpenWorkerMenuPayload::handle
+        );
+        registrar.playToServer(
+                UnlinkStoragePayload.TYPE,
+                UnlinkStoragePayload.STREAM_CODEC,
+                UnlinkStoragePayload::handle
+        );
+        registrar.playToServer(
+                OpenLinkedStoragePayload.TYPE,
+                OpenLinkedStoragePayload.STREAM_CODEC,
+                OpenLinkedStoragePayload::handle
+        );
+        registrar.playToServer(
+                RequestStorageItemsPayload.TYPE,
+                RequestStorageItemsPayload.STREAM_CODEC,
+                RequestStorageItemsPayload::handle
+        );
+        registrar.playToClient(
+                SyncStorageItemsPayload.TYPE,
+                SyncStorageItemsPayload.STREAM_CODEC,
+                SyncStorageItemsPayload::handleClient
+        );
+        registrar.playToServer(
+                CraftFromStoragePayload.TYPE,
+                CraftFromStoragePayload.STREAM_CODEC,
+                CraftFromStoragePayload::handle
         );
         registrar.playToServer(
                 HireWorkerPayload.TYPE,
