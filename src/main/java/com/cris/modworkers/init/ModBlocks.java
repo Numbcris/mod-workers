@@ -9,6 +9,7 @@ import com.cris.modworkers.block.MiningBannerBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -39,7 +40,7 @@ public class ModBlocks {
                     .isValidSpawn((s, l, p, e) -> false)));
 
     public static final DeferredBlock<Block> CORRAL_GATE = BLOCKS.register("corral_gate",
-            () -> new CorralGateBlock(BlockBehaviour.Properties.of()
+            () -> new CorralGateBlock(WoodType.OAK, BlockBehaviour.Properties.of()
                     .strength(1.0f)
                     .sound(SoundType.WOOD)
                     .noOcclusion()

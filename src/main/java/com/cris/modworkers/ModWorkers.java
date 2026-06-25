@@ -19,6 +19,7 @@ import com.cris.modworkers.network.SetAreaColorPayload;
 import com.cris.modworkers.network.SetAnimalPayload;
 import com.cris.modworkers.network.SetCropPayload;
 import com.cris.modworkers.network.SummonMinerPayload;
+import com.cris.modworkers.network.RotateDirectionPayload;
 import com.cris.modworkers.network.ToggleChunkLoadPayload;
 import com.cris.modworkers.network.VeinMineKeyPayload;
 import com.cris.modworkers.network.SyncEventsPayload;
@@ -146,6 +147,11 @@ public class ModWorkers {
                 ToggleChunkLoadPayload.TYPE,
                 ToggleChunkLoadPayload.STREAM_CODEC,
                 ToggleChunkLoadPayload::handle
+        );
+        registrar.playToServer(
+                RotateDirectionPayload.TYPE,
+                RotateDirectionPayload.STREAM_CODEC,
+                RotateDirectionPayload::handle
         );
     }
 }

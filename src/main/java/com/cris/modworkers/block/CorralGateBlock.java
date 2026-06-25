@@ -1,56 +1,50 @@
 package com.cris.modworkers.block;
 
+import com.cris.modworkers.network.RotateDirectionPayload;
 import com.mojang.serialization.MapCodec;
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
-import org.slf4j.Logger;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.entity.animal.Animal;
 
 import javax.annotation.Nullable;
 
-public class CorralGateBlock extends Block {
+public class CorralGateBlock extends FenceGateBlock {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    public static final MapCodec<CorralGateBlock> CODEC = simpleCodec(CorralGateBlock::new);
-    private static final VoxelShape FENCE_SHAPE = Block.box(0, 0, 0, 16, 24, 16);
+    public static final MapCodec<CorralGateBlock> CODEC = simpleCodec(p -> new CorralGateBlock(WoodType.OAK, p));
 
-    public CorralGateBlock(Properties props) {
-        super(props);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+    private static final VoxelShape Z_VISUAL = Block.box(0, 0, 7, 16, 16, 9);
+    private static final VoxelShape X_VISUAL = Block.box(7, 0, 0, 9, 16, 16);
+    private static final VoxelShape FENCE_COLLISION = Block.box(0, 0, 0, 16, 24, 16);
+
+    public CorralGateBlock(WoodType type, Properties props) {
+        super(type, props);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public MapCodec<FenceGateBlock> codec() {
+        return (MapCodec<FenceGateBlock>) (MapCodec<?>) CODEC;
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
-    }
-
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection());
-    }
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
-
-    @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return Shapes.block();
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? Z_VISUAL : X_VISUAL;
     }
 
     @Override
@@ -59,19 +53,55 @@ public class CorralGateBlock extends Block {
             if (!(ecc.getEntity() instanceof Animal)) {
                 return Shapes.empty();
             }
+            Direction facing = state.getValue(FACING);
+            double entityPos = facing.getAxis() == Direction.Axis.Z
+                    ? ecc.getEntity().getZ() - (pos.getZ() + 0.5)
+                    : ecc.getEntity().getX() - (pos.getX() + 0.5);
+            double facingSign = facing.getAxis() == Direction.Axis.Z
+                    ? facing.getStepZ()
+                    : facing.getStepX();
+            double rel = entityPos * facingSign;
+            if (rel < 0) {
+                return Shapes.empty();
+            }
         }
-        return FENCE_SHAPE;
+        return FENCE_COLLISION;
     }
 
-    private static int logTimer = 0;
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.empty();
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return InteractionResult.PASS;
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
+    }
+
+    private static final Direction[] DIRECTIONS = {
+            Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
+    };
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        Direction facing = context.getHorizontalDirection();
+        if (context.getPlayer() instanceof ServerPlayer sp) {
+            int idx = RotateDirectionPayload.getDirection(sp);
+            if (idx >= 0 && idx < DIRECTIONS.length) {
+                facing = DIRECTIONS[idx];
+            }
+        }
+        return this.defaultBlockState().setValue(FACING, facing);
+    }
 
     @Override
     public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable net.minecraft.world.entity.Mob mob) {
         if (mob instanceof com.cris.modworkers.entity.WorkerEntity) {
             return PathType.OPEN;
-        }
-        if (mob != null && logTimer++ % 200 == 0) {
-            LOGGER.info("[CorralGate] getBlockPathType called for mob={}, returning BLOCKED", mob.getType().getDescriptionId());
         }
         return PathType.BLOCKED;
     }

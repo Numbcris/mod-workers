@@ -109,7 +109,7 @@
   "gui.modworkers.summon_miner_title": "Invocar Minero",
   "gui.modworkers.select_miner": "Elegí un minero para invocar:",
   "message.modworkers.needs_fishing_rod": "¡%s necesita una caña de pescar!",
-  "message.modworkers.banner_direction": "Dirección del banderín: %s",
+  "message.modworkers.rotate_hint": "Rotar (R)",
   "message.modworkers.needs_water": "¡El banderín de pesca necesita agua al lado!",
   "message.modworkers.one_heart_only": "¡Solo se permite un Corazón de la Ciudad por mundo!",
 

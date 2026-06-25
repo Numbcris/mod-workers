@@ -3,7 +3,9 @@
   "textures": {
     "chain": "minecraft:block/chain",
     "post": "minecraft:block/stripped_oak_log",
-    "particle": "minecraft:block/stripped_oak_log"
+    "particle": "minecraft:block/stripped_oak_log",
+    "arrow_in": "modworkers:block/corral_arrow_in",
+    "arrow_out": "modworkers:block/corral_arrow_out"
   },
   "elements": [
     {
@@ -94,6 +96,23 @@
       "name": "chain_bot_right",
       "from": [11, 5, 7.5], "to": [14, 6, 8.5],
       "faces": { "north": {"uv": [9,6,12,7], "texture": "#chain"}, "south": {"uv": [9,6,12,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+
+    {
+      "name": "pad_entrance",
+      "from": [1, 0.01, 10],
+      "to": [15, 0.51, 15],
+      "faces": {
+        "up": {"uv": [1, 1, 15, 6], "texture": "#arrow_in"}
+      }
+    },
+    {
+      "name": "pad_exit",
+      "from": [1, 0.01, 1],
+      "to": [15, 0.51, 6],
+      "faces": {
+        "up": {"uv": [1, 1, 15, 6], "texture": "#arrow_out"}
+      }
     }
   ]
 }

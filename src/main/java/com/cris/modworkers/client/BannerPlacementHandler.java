@@ -3,6 +3,7 @@ package com.cris.modworkers.client;
 import com.cris.modworkers.ModWorkers;
 import com.cris.modworkers.block.FishingBannerBlock;
 import com.cris.modworkers.init.ModItems;
+import com.cris.modworkers.network.RotateDirectionPayload;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -15,6 +16,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = ModWorkers.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public class BannerPlacementHandler {
@@ -38,16 +40,19 @@ public class BannerPlacementHandler {
                 || mc.player.getOffhandItem().is(ModItems.FISHING_BANNER.get());
         boolean holdingMining = mc.player.getMainHandItem().is(ModItems.MINING_BANNER.get())
                 || mc.player.getOffhandItem().is(ModItems.MINING_BANNER.get());
+        boolean holdingCorralGate = mc.player.getMainHandItem().is(ModItems.CORRAL_GATE.get())
+                || mc.player.getOffhandItem().is(ModItems.CORRAL_GATE.get());
 
-        if (!holdingFishing && !holdingMining) return;
+        if (!holdingFishing && !holdingMining && !holdingCorralGate) return;
+
+        mc.player.displayClientMessage(
+                Component.translatable("message.modworkers.rotate_hint")
+                        .withStyle(ChatFormatting.GRAY), true);
 
         boolean keyIsDown = ModKeybinds.ROTATE_BANNER.isDown();
         if (keyIsDown && !keyWasDown) {
             directionIndex = (directionIndex + 1) % 4;
-            Direction dir = getCurrentDirection();
-            mc.player.displayClientMessage(
-                    Component.translatable("message.modworkers.banner_direction", dir.getName())
-                            .withStyle(ChatFormatting.AQUA), true);
+            PacketDistributor.sendToServer(new RotateDirectionPayload(directionIndex));
         }
         keyWasDown = keyIsDown;
 
