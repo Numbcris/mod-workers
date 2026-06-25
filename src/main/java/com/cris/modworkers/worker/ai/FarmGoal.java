@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -540,12 +541,12 @@ public class FarmGoal extends Goal {
 
     @Nullable
     private Block getCropBlock(Item seedItem) {
-        if (seedItem == Items.WHEAT_SEEDS) return Blocks.WHEAT;
-        if (seedItem == Items.CARROT) return Blocks.CARROTS;
-        if (seedItem == Items.POTATO) return Blocks.POTATOES;
-        if (seedItem == Items.BEETROOT_SEEDS) return Blocks.BEETROOTS;
-        if (seedItem == Items.MELON_SEEDS) return Blocks.MELON_STEM;
-        if (seedItem == Items.PUMPKIN_SEEDS) return Blocks.PUMPKIN_STEM;
+        if (seedItem instanceof BlockItem bi) {
+            Block block = bi.getBlock();
+            if (block instanceof CropBlock || block instanceof StemBlock) {
+                return block;
+            }
+        }
         return null;
     }
 }

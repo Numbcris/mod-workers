@@ -86,6 +86,9 @@ public class CityHeartBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof CityHeartBlockEntity cityHeart) {
+                if (level instanceof ServerLevel sl) {
+                    cityHeart.releaseAllChunks(sl);
+                }
                 cityHeart.dropContents(level, pos);
             }
             if (level instanceof ServerLevel serverLevel) {

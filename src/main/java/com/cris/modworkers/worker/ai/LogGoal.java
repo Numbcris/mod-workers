@@ -2,11 +2,11 @@ package com.cris.modworkers.worker.ai;
 
 import com.cris.modworkers.blockentity.CityHeartBlockEntity;
 import com.cris.modworkers.entity.WorkerEntity;
+import com.cris.modworkers.event.LeafDecayHandler;
 import com.cris.modworkers.worker.WorkerJob;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -226,8 +226,8 @@ public class LogGoal extends Goal {
 
             List<BlockPos> allLogs = floodFillLogs(serverLevel, basePos);
             chopAllLogs(serverLevel, allLogs);
-            destroyConnectedLeaves(serverLevel, allLogs);
-            
+            LeafDecayHandler.onLogsChopped(serverLevel, basePos);
+
             targetTree = null;
             approachTimer = 0;
             stuckTimer = 0;
@@ -321,62 +321,6 @@ public class LogGoal extends Goal {
                 }
             }
         }
-    }
-
-    private void destroyConnectedLeaves(ServerLevel level, List<BlockPos> logPositions) {
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>(logPositions);
-        java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
-
-        // Seed: all leaf blocks adjacent to any broken log
-        for (BlockPos log : logPositions) {
-            for (Direction dir : Direction.values()) {
-                BlockPos neighbor = log.relative(dir);
-                if (visited.add(neighbor)) {
-                    BlockState state = level.getBlockState(neighbor);
-                    if (state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT)) {
-                        queue.add(neighbor);
-                    }
-                }
-            }
-        }
-
-        // BFS: destroy leaves and spread to adjacent leaves
-        // Stop spreading if a leaf is adjacent to a REMAINING log (another tree)
-        int destroyed = 0;
-        while (!queue.isEmpty() && destroyed < 2000) {
-            BlockPos current = queue.poll();
-            BlockState state = level.getBlockState(current);
-            if (!(state.getBlock() instanceof LeavesBlock)) continue;
-            if (state.getValue(LeavesBlock.PERSISTENT)) continue;
-
-            // Check if this leaf is still connected to a living log (not one we broke)
-            if (hasAdjacentLivingLog(level, current, logPositions)) continue;
-
-            Block.dropResources(state, level, current);
-            level.destroyBlock(current, false);
-            destroyed++;
-
-            // Spread to adjacent leaves
-            for (Direction dir : Direction.values()) {
-                BlockPos neighbor = current.relative(dir);
-                if (visited.add(neighbor)) {
-                    BlockState nState = level.getBlockState(neighbor);
-                    if (nState.getBlock() instanceof LeavesBlock && !nState.getValue(LeavesBlock.PERSISTENT)) {
-                        queue.add(neighbor);
-                    }
-                }
-            }
-        }
-    }
-
-    private boolean hasAdjacentLivingLog(ServerLevel level, BlockPos leafPos, List<BlockPos> brokenLogs) {
-        for (Direction dir : Direction.values()) {
-            BlockPos neighbor = leafPos.relative(dir);
-            if (level.getBlockState(neighbor).is(BlockTags.LOGS) && !brokenLogs.contains(neighbor)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // --- Tree finding (constrained to City Heart range) ---
@@ -500,15 +444,6 @@ public class LogGoal extends Goal {
         return true;
     }
 
-    private boolean hasAdjacentLeaves(ServerLevel level, BlockPos pos) {
-        for (Direction dir : Direction.values()) {
-            if (level.getBlockState(pos.relative(dir)).is(BlockTags.LEAVES)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private ItemStack findAxe() {
         var inv = worker.getInventory();
         ItemStack tool = inv.getStackInSlot(WorkerEntity.TOOL_SLOT);
@@ -543,10 +478,11 @@ public class LogGoal extends Goal {
         // Pick up items within reach
         tryPickupNearbyItems(level);
 
-        // Walk toward nearest item not in reach
+        // Walk toward nearest item not in reach (only within bounds)
         ItemEntity closest = null;
         double closestDist = Double.MAX_VALUE;
         for (ItemEntity item : items) {
+            if (!worker.isPosInBounds(item.getX(), item.getZ())) continue;
             double dist = worker.distanceToSqr(item);
             if (dist > 4.0 && dist < closestDist) {
                 closestDist = dist;
@@ -565,6 +501,7 @@ public class LogGoal extends Goal {
         ItemEntity nearest = null;
         double nearestDist = Double.MAX_VALUE;
         for (ItemEntity item : items) {
+            if (!worker.isPosInBounds(item.getX(), item.getZ())) continue;
             double dist = worker.distanceToSqr(item);
             if (dist < nearestDist) {
                 nearestDist = dist;

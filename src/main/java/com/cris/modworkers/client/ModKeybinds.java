@@ -19,8 +19,16 @@ public class ModKeybinds {
             "key.categories.modworkers"
     );
 
+    public static final KeyMapping VEIN_MINE = new KeyMapping(
+            "key.modworkers.vein_mine",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_GRAVE_ACCENT,
+            "key.categories.modworkers"
+    );
+
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(ROTATE_BANNER);
+        event.register(VEIN_MINE);
     }
 }

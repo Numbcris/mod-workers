@@ -1,6 +1,7 @@
 package com.cris.modworkers.entity;
 
 import com.cris.modworkers.worker.WorkerJob;
+import com.cris.modworkers.worker.ai.BreedGoal;
 import com.cris.modworkers.worker.ai.FarmGoal;
 import com.cris.modworkers.worker.ai.FishGoal;
 import com.cris.modworkers.worker.ai.MineGoal;
@@ -64,6 +65,7 @@ public class WorkerEntity extends PathfinderMob {
     private boolean resting = false;
     private boolean areaCleanedUp = false;
     private String cropItem = "";
+    private String animalType = "";
 
     private final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SIZE);
 
@@ -87,6 +89,7 @@ public class WorkerEntity extends PathfinderMob {
         this.goalSelector.addGoal(3, new ForestGoal(this));
         this.goalSelector.addGoal(4, new FarmGoal(this));
         this.goalSelector.addGoal(4, new MineGoal(this));
+        this.goalSelector.addGoal(4, new BreedGoal(this));
         this.goalSelector.addGoal(5, new RestAtBaseGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -276,6 +279,16 @@ public class WorkerEntity extends PathfinderMob {
         this.cropItem = item != null ? item : "";
     }
 
+    // --- Animal Type ---
+
+    public String getAnimalType() {
+        return animalType;
+    }
+
+    public void setAnimalType(String type) {
+        this.animalType = type != null ? type : "";
+    }
+
     // --- Inventory ---
 
     public ItemStackHandler getInventory() {
@@ -390,6 +403,7 @@ public class WorkerEntity extends PathfinderMob {
         }
         areaColorIndex = tag.getInt("AreaColorIndex");
         cropItem = tag.getString("CropItem");
+        animalType = tag.getString("AnimalType");
 
         if (workTargetPos != null) {
             setPos(workTargetPos.getX() + 0.5, workTargetPos.getY() + 1.0, workTargetPos.getZ() + 0.5);
@@ -467,9 +481,38 @@ public class WorkerEntity extends PathfinderMob {
     private long lastRangeCacheTime = 0;
     private boolean rangeCached = false;
 
-    private void enforceRange() {
+    public boolean isPosInBounds(BlockPos pos) {
+        if (hasWorkArea()) {
+            for (long cell : getWorkArea()) {
+                if (decodeColumnX(cell) == pos.getX() && decodeColumnZ(cell) == pos.getZ()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        refreshRangeCache();
+        return pos.getX() >= cachedMinX && pos.getX() < cachedMaxX
+                && pos.getZ() >= cachedMinZ && pos.getZ() < cachedMaxZ;
+    }
+
+    public boolean isPosInBounds(double x, double z) {
+        if (hasWorkArea()) {
+            int bx = net.minecraft.util.Mth.floor(x);
+            int bz = net.minecraft.util.Mth.floor(z);
+            for (long cell : getWorkArea()) {
+                if (decodeColumnX(cell) == bx && decodeColumnZ(cell) == bz) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        refreshRangeCache();
+        return x >= cachedMinX && x < cachedMaxX
+                && z >= cachedMinZ && z < cachedMaxZ;
+    }
+
+    private void refreshRangeCache() {
         if (homeHeartPos == null) return;
-        if (hasWorkArea()) return;
         if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
 
         if (!rangeCached || level().getGameTime() - lastRangeCacheTime > 100) {
@@ -491,6 +534,13 @@ public class WorkerEntity extends PathfinderMob {
             lastRangeCacheTime = level().getGameTime();
             rangeCached = true;
         }
+    }
+
+    private void enforceRange() {
+        if (homeHeartPos == null) return;
+        if (hasWorkArea()) return;
+
+        refreshRangeCache();
 
         double x = getX();
         double z = getZ();
@@ -549,6 +599,9 @@ public class WorkerEntity extends PathfinderMob {
         tag.putInt("AreaColorIndex", areaColorIndex);
         if (!cropItem.isEmpty()) {
             tag.putString("CropItem", cropItem);
+        }
+        if (!animalType.isEmpty()) {
+            tag.putString("AnimalType", animalType);
         }
     }
 

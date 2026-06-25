@@ -3,6 +3,7 @@
   "block.modworkers.city_heart": "City Heart",
   "block.modworkers.fishing_banner": "Fishing Banner",
   "block.modworkers.mining_banner": "Mining Banner",
+  "block.modworkers.corral_gate": "Corral Gate",
   "item.modworkers.worker_tool": "Worker Tool",
   "entity.modworkers.worker": "Worker",
 
@@ -136,6 +137,29 @@
   "problem.modworkers.no_banner": "no banner assigned!",
   "problem.modworkers.no_work": "nothing to do",
 
+  "gui.modworkers.job.breeder": "Breeder",
+  "gui.modworkers.job.breeder.tooltip": "Breeds and manages animals",
+  "gui.modworkers.tab.animal": "Animal",
+  "gui.modworkers.select_animal": "Select Animal:",
+
+  "gui.modworkers.slot.axe": "Place an Axe",
+  "gui.modworkers.slot.hoe": "Place a Hoe",
+  "gui.modworkers.slot.fishing_rod": "Place a Fishing Rod",
+  "gui.modworkers.slot.pickaxe": "Place a Pickaxe",
+  "gui.modworkers.slot.sword": "Place a Sword",
+  "gui.modworkers.slot.seeds": "Place Seeds/Crops",
+  "gui.modworkers.slot.shovel_or_blocks": "Shovel or Fill Blocks",
+  "gui.modworkers.slot.animal_food": "Place Animal Food",
+  "gui.modworkers.slot.saplings": "Place Saplings",
+  "gui.modworkers.slot.not_needed": "No tool needed",
+  "gui.modworkers.slot.place_item": "Place %s",
+
+  "gui.modworkers.zone.brush_smaller": "Smaller Brush",
+  "gui.modworkers.zone.brush_larger": "Larger Brush",
+  "gui.modworkers.zone.chunk_load": "Chunk Loading Mode",
+  "gui.modworkers.zone.chunk_loaded": "⛓ Chunk Loaded",
+
   "key.categories.modworkers": "Mod Workers",
-  "key.modworkers.rotate_banner": "Rotate Banner"
+  "key.modworkers.rotate_banner": "Rotate Banner",
+  "key.modworkers.vein_mine": "Vein Mine"
 }

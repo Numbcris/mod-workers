@@ -148,7 +148,7 @@ public class WorkerToolItem extends Item {
                     new net.minecraft.world.SimpleMenuProvider(
                             (id, inv, p) -> new WorkerMenu(id, inv, worker),
                             worker.getCustomName() != null ? worker.getCustomName() : Component.literal("Worker")),
-                    buf -> buf.writeInt(worker.getId()));
+                    buf -> { buf.writeInt(worker.getId()); buf.writeUtf(worker.getCropItem()); buf.writeUtf(worker.getAnimalType()); });
         }
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }

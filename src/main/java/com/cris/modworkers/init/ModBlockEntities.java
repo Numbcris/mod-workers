@@ -28,4 +28,5 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("mining_banner",
                     () -> BlockEntityType.Builder.of(MiningBannerBlockEntity::new, ModBlocks.MINING_BANNER.get())
                             .build(null));
+
 }

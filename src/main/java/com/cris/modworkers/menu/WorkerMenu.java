@@ -30,11 +30,15 @@ public class WorkerMenu extends AbstractContainerMenu {
     private final ContainerData data;
     private final List<ToggleableSlot> workerSlots = new ArrayList<>();
     private final List<ToggleableSlot> playerSlots = new ArrayList<>();
+    private String initialCropItem = "";
+    private String initialAnimalType = "";
 
     // Client constructor
     public WorkerMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
         this(containerId, playerInventory, getWorkerEntity(playerInventory, buf.readInt()),
                 new SimpleContainerData(DATA_SIZE));
+        this.initialCropItem = buf.readUtf();
+        this.initialAnimalType = buf.readUtf();
     }
 
     // Server constructor
@@ -117,6 +121,14 @@ public class WorkerMenu extends AbstractContainerMenu {
 
     public int getWorkerJob() {
         return data.get(DATA_JOB);
+    }
+
+    public String getInitialCropItem() {
+        return initialCropItem;
+    }
+
+    public String getInitialAnimalType() {
+        return initialAnimalType;
     }
 
     public boolean hasOutputStorage() {

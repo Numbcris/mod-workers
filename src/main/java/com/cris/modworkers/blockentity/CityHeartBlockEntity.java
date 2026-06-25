@@ -41,6 +41,7 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
     public static final int DEPOSIT_SLOTS = 8;
 
     private int heartLevel = 1;
+    private final Set<Long> forcedChunks = new HashSet<>();
     private final Set<UUID> hiredWorkers = new HashSet<>();
     private final ItemStackHandler depositSlots = new ItemStackHandler(DEPOSIT_SLOTS);
 
@@ -92,6 +93,52 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
     public boolean isBlockInRange(int x, int z) {
         return x >= getRangeMinX() && x < getRangeMaxX()
                 && z >= getRangeMinZ() && z < getRangeMaxZ();
+    }
+
+    // --- Chunk Loading ---
+
+    public Set<Long> getForcedChunks() {
+        return forcedChunks;
+    }
+
+    public boolean isChunkForced(int chunkX, int chunkZ) {
+        return forcedChunks.contains(encodeChunk(chunkX, chunkZ));
+    }
+
+    public void toggleChunk(ServerLevel level, int chunkX, int chunkZ) {
+        long key = encodeChunk(chunkX, chunkZ);
+        if (forcedChunks.contains(key)) {
+            forcedChunks.remove(key);
+            com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(
+                    level, worldPosition, chunkX, chunkZ, false, true);
+        } else {
+            forcedChunks.add(key);
+            com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(
+                    level, worldPosition, chunkX, chunkZ, true, true);
+        }
+        setChanged();
+    }
+
+    public void releaseAllChunks(ServerLevel level) {
+        for (long key : new HashSet<>(forcedChunks)) {
+            int cx = decodeChunkX(key);
+            int cz = decodeChunkZ(key);
+            com.cris.modworkers.ModWorkers.CHUNK_TICKET.forceChunk(
+                    level, worldPosition, cx, cz, false, true);
+        }
+        forcedChunks.clear();
+    }
+
+    public static long encodeChunk(int cx, int cz) {
+        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+    }
+
+    public static int decodeChunkX(long key) {
+        return (int) (key >> 32);
+    }
+
+    public static int decodeChunkZ(long key) {
+        return (int) key;
     }
 
     public boolean canUpgrade() {
@@ -284,6 +331,7 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("HeartLevel", heartLevel);
+        tag.putLongArray("ForcedChunks", forcedChunks.stream().mapToLong(Long::longValue).toArray());
         tag.put("DepositSlots", depositSlots.serializeNBT(registries));
 
         ListTag workerList = new ListTag();
@@ -299,6 +347,12 @@ public class CityHeartBlockEntity extends BlockEntity implements MenuProvider {
         heartLevel = tag.getInt("HeartLevel");
         if (heartLevel < 1) heartLevel = 1;
         if (heartLevel > MAX_LEVEL) heartLevel = MAX_LEVEL;
+        forcedChunks.clear();
+        if (tag.contains("ForcedChunks")) {
+            for (long key : tag.getLongArray("ForcedChunks")) {
+                forcedChunks.add(key);
+            }
+        }
 
         if (tag.contains("DepositSlots")) {
             depositSlots.deserializeNBT(registries, tag.getCompound("DepositSlots"));

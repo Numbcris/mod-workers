@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,6 +36,7 @@ public class MineGoal extends Goal {
     private boolean depositingTrip;
 
     @Nullable private BlockPos currentTarget;
+    private boolean fillingFloor;
 
     public MineGoal(WorkerEntity worker) {
         this.worker = worker;
@@ -46,7 +48,7 @@ public class MineGoal extends Goal {
         if (worker.getWorkerJob() != WorkerJob.MINER) return false;
         if (worker.getHomeHeartPos() == null) return false;
         if (worker.getWorkTargetPos() == null) return false;
-        if (findPickaxe().isEmpty()) return false;
+        if (findPickaxe().isEmpty() && findShovel().isEmpty()) return false;
         return true;
     }
 
@@ -61,6 +63,7 @@ public class MineGoal extends Goal {
         idleCooldown = 0;
         mineTimer = 0;
         depositingTrip = false;
+        fillingFloor = false;
         currentTarget = null;
         worker.stopResting();
     }
@@ -100,20 +103,37 @@ public class MineGoal extends Goal {
             return;
         }
 
-        // Priority 2: Mine current target
-        if (currentTarget != null) {
+        // Priority 2: Fill nearby floor holes while working
+        fillNearbyHoles(serverLevel);
+
+        // Priority 3: Mine current target
+        if (currentTarget != null && !fillingFloor) {
             handleMining(serverLevel);
             return;
         }
 
-        // Priority 3: Find next block to mine
+        // Priority 4: Fill distant floor hole (walk to it)
+        if (currentTarget != null && fillingFloor) {
+            handleFloorFill(serverLevel);
+            return;
+        }
+
+        // Priority 5: Find next block to mine
         findNextTarget(serverLevel);
-        if (currentTarget == null) {
-            // Nothing to mine — rest
-            if (idleCooldown <= 0 && !worker.getNavigation().isInProgress()) {
-                goToRestPosition(serverLevel);
-                idleCooldown = 100;
-            }
+        if (currentTarget != null) return;
+
+        // Priority 6: Find distant floor holes to fill
+        BlockPos hole = findFloorHole(serverLevel);
+        if (hole != null) {
+            currentTarget = hole;
+            fillingFloor = true;
+            return;
+        }
+
+        // Priority 6: Nothing to do — rest
+        if (idleCooldown <= 0 && !worker.getNavigation().isInProgress()) {
+            goToRestPosition(serverLevel);
+            idleCooldown = 100;
         }
     }
 
@@ -161,32 +181,39 @@ public class MineGoal extends Goal {
         // Block broken
         level.destroyBlockProgress(worker.getId(), pos, -1);
 
-        ItemStack pickForDrops = findPickaxe();
-        List<ItemStack> drops = Block.getDrops(state, level, pos, null, worker, pickForDrops);
+        ItemStack bestTool = findBestTool(state);
+        List<ItemStack> drops = Block.getDrops(state, level, pos, null, worker, bestTool);
         level.destroyBlock(pos, false);
         for (ItemStack drop : drops) {
             worker.addItemToInventory(drop);
         }
 
-        // Damage pickaxe
-        ItemStack pick = findPickaxe();
-        if (pick.isDamageableItem()) {
-            pick.setDamageValue(pick.getDamageValue() + 1);
-            if (pick.getDamageValue() >= pick.getMaxDamage()) {
-                worker.getInventory().setStackInSlot(WorkerEntity.TOOL_SLOT, ItemStack.EMPTY);
-                    worker.logAlert("tool_broke", "pickaxe");
+        // Damage the tool used
+        if (bestTool.isDamageableItem()) {
+            bestTool.setDamageValue(bestTool.getDamageValue() + 1);
+            if (bestTool.getDamageValue() >= bestTool.getMaxDamage()) {
+                int slot = findToolSlot(bestTool);
+                if (slot >= 0) {
+                    worker.getInventory().setStackInSlot(slot, ItemStack.EMPTY);
+                    String toolName = bestTool.getItem() instanceof ShovelItem ? "shovel" : "pickaxe";
+                    worker.logAlert("tool_broke", toolName);
+                }
             }
         }
 
-        // Fill floor hole and place torch — only at walking level
+        // Fill nearby floor holes and place torch
         BlockPos bannerP = worker.getWorkTargetPos();
         if (bannerP != null) {
             int floorY = bannerP.getY();
 
-            // Fill hole below walking level
-            BlockPos floorBelow = new BlockPos(pos.getX(), floorY - 1, pos.getZ());
-            if (level.getBlockState(floorBelow).isAir() || level.getFluidState(floorBelow).is(Fluids.LAVA)) {
-                placeFiller(level, floorBelow);
+            // Fill holes in a radius around the mined block
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos floorPos = new BlockPos(pos.getX() + dx, floorY - 1, pos.getZ() + dz);
+                    if (isFloorHole(level, floorPos)) {
+                        placeFiller(level, floorPos);
+                    }
+                }
             }
 
             // Place torch if dark and no torch nearby
@@ -319,6 +346,111 @@ public class MineGoal extends Goal {
 
     // --- Fill holes ---
 
+    private void fillNearbyHoles(ServerLevel level) {
+        BlockPos bannerPos = worker.getWorkTargetPos();
+        if (bannerPos == null) return;
+        int floorY = bannerPos.getY() - 1;
+        BlockPos workerPos = worker.blockPosition();
+
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                BlockPos pos = new BlockPos(workerPos.getX() + dx, floorY, workerPos.getZ() + dz);
+                if (isFloorHole(level, pos)) {
+                    placeFiller(level, pos);
+                }
+            }
+        }
+    }
+
+    private void handleFloorFill(ServerLevel level) {
+        BlockPos pos = currentTarget;
+        if (pos == null) return;
+
+        if (!isFloorHole(level, pos)) {
+            currentTarget = null;
+            fillingFloor = false;
+            return;
+        }
+
+        double dist = Math.sqrt(worker.distanceToSqr(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5));
+        if (dist > 4.0) {
+            if (!worker.getNavigation().isInProgress()) {
+                BlockPos walkTo = pos.above();
+                worker.getNavigation().moveTo(walkTo.getX() + 0.5, walkTo.getY(), walkTo.getZ() + 0.5, 1.0);
+            }
+            return;
+        }
+
+        worker.getNavigation().stop();
+        placeFiller(level, pos);
+
+        // Fill nearby holes too while we're here
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                BlockPos nearby = pos.offset(dx, 0, dz);
+                if (isFloorHole(level, nearby)) {
+                    placeFiller(level, nearby);
+                }
+            }
+        }
+
+        currentTarget = null;
+        fillingFloor = false;
+    }
+
+    @Nullable
+    private BlockPos findFloorHole(ServerLevel level) {
+        BlockPos bannerPos = worker.getWorkTargetPos();
+        if (bannerPos == null) return null;
+
+        int floorY = bannerPos.getY() - 1;
+        BlockPos workerPos = worker.blockPosition();
+        BlockPos closest = null;
+        double closestDist = Double.MAX_VALUE;
+
+        if (worker.hasWorkArea()) {
+            for (long cell : worker.getWorkArea()) {
+                int wx = WorkerEntity.decodeColumnX(cell);
+                int wz = WorkerEntity.decodeColumnZ(cell);
+                BlockPos pos = new BlockPos(wx, floorY, wz);
+                if (isFloorHole(level, pos)) {
+                    double dist = workerPos.distSqr(pos);
+                    if (dist < closestDist) {
+                        closestDist = dist;
+                        closest = pos;
+                    }
+                }
+            }
+        } else {
+            BlockPos heartPos = worker.getHomeHeartPos();
+            if (heartPos == null) return null;
+            net.minecraft.world.level.block.entity.BlockEntity hbe = level.getBlockEntity(heartPos);
+            if (!(hbe instanceof com.cris.modworkers.blockentity.CityHeartBlockEntity heart)) return null;
+
+            for (int x = heart.getRangeMinX(); x < heart.getRangeMaxX(); x++) {
+                for (int z = heart.getRangeMinZ(); z < heart.getRangeMaxZ(); z++) {
+                    BlockPos pos = new BlockPos(x, floorY, z);
+                    if (isFloorHole(level, pos)) {
+                        double dist = workerPos.distSqr(pos);
+                        if (dist < closestDist) {
+                            closestDist = dist;
+                            closest = pos;
+                        }
+                    }
+                }
+            }
+        }
+
+        return closest;
+    }
+
+    private boolean isFloorHole(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isSolid()) return false;
+        if (state.getFluidState().is(Fluids.LAVA) || state.getFluidState().is(Fluids.FLOWING_LAVA)) return true;
+        return state.isAir() && !level.getBlockState(pos.above()).isSolid();
+    }
+
     private void placeFiller(ServerLevel level, BlockPos pos) {
         var inv = worker.getInventory();
         // Use from secondary slot first
@@ -402,16 +534,41 @@ public class MineGoal extends Goal {
 
     private int calculateBreakTime(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        ItemStack pick = findPickaxe();
+        ItemStack tool = findBestTool(state);
         float destroySpeed = state.getDestroySpeed(level, pos);
         if (destroySpeed < 0) return 200;
 
-        float toolSpeed = pick.getDestroySpeed(state);
+        float toolSpeed = tool.getDestroySpeed(state);
         if (toolSpeed > 1.0f) {
             int ticks = (int) Math.ceil(destroySpeed * 30.0f / toolSpeed);
             return Math.max(ticks, 2);
         }
         return (int) (destroySpeed * 150);
+    }
+
+    private ItemStack findBestTool(BlockState state) {
+        ItemStack pick = findPickaxe();
+        ItemStack shovel = findShovel();
+        if (shovel.isEmpty()) return pick;
+        if (pick.isEmpty()) return shovel;
+        float pickSpeed = pick.getDestroySpeed(state);
+        float shovelSpeed = shovel.getDestroySpeed(state);
+        return shovelSpeed > pickSpeed ? shovel : pick;
+    }
+
+    private ItemStack findShovel() {
+        var inv = worker.getInventory();
+        ItemStack secondary = inv.getStackInSlot(WorkerEntity.SECONDARY_SLOT);
+        if (secondary.getItem() instanceof ShovelItem) return secondary;
+        return ItemStack.EMPTY;
+    }
+
+    private int findToolSlot(ItemStack tool) {
+        var inv = worker.getInventory();
+        for (int i = 0; i < WorkerEntity.INVENTORY_SIZE; i++) {
+            if (inv.getStackInSlot(i) == tool) return i;
+        }
+        return -1;
     }
 
     private ItemStack findPickaxe() {

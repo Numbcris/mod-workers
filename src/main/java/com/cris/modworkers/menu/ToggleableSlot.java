@@ -44,6 +44,9 @@ public class ToggleableSlot extends SlotItemHandler {
             return isValidTool(stack, worker.getWorkerJob());
         }
         if (slotIndex == WorkerEntity.SECONDARY_SLOT) {
+            if (worker.getWorkerJob() == WorkerJob.BREEDER) {
+                return isValidSecondaryForBreeder(stack);
+            }
             return isValidSecondary(stack, worker.getWorkerJob());
         }
         // Regular inventory slots accept anything
@@ -56,8 +59,26 @@ public class ToggleableSlot extends SlotItemHandler {
             case FARMER -> isHoe(stack);
             case FISHER -> isFishingRod(stack);
             case MINER -> canMineStone(stack);
+            case BREEDER -> stack.getItem() instanceof net.minecraft.world.item.SwordItem
+                    || stack.is(net.minecraft.tags.ItemTags.SWORDS);
             case FORESTER, NONE -> true;
         };
+    }
+
+    private boolean isValidSecondaryForBreeder(ItemStack stack) {
+        if (worker == null) return true;
+        String animalTypeId = worker.getAnimalType();
+        if (animalTypeId.isEmpty()) return true;
+        var entityType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                net.minecraft.resources.ResourceLocation.parse(animalTypeId));
+        var entity = entityType.create(worker.level());
+        if (entity instanceof net.minecraft.world.entity.animal.Animal animal) {
+            boolean valid = animal.isFood(stack);
+            entity.discard();
+            return valid;
+        }
+        if (entity != null) entity.discard();
+        return true;
     }
 
     private static boolean isValidSecondary(ItemStack stack, WorkerJob job) {
@@ -66,7 +87,12 @@ public class ToggleableSlot extends SlotItemHandler {
                     || isCropSeed(stack);
         }
         if (job == WorkerJob.MINER) {
-            return stack.getItem() instanceof BlockItem;
+            return stack.getItem() instanceof BlockItem
+                    || stack.getItem() instanceof ShovelItem
+                    || stack.is(net.minecraft.tags.ItemTags.SHOVELS);
+        }
+        if (job == WorkerJob.BREEDER) {
+            return false;
         }
         // Spare tool: same validation as tool slot
         return isValidTool(stack, job);
@@ -98,8 +124,11 @@ public class ToggleableSlot extends SlotItemHandler {
     }
 
     private static boolean isCropSeed(ItemStack stack) {
-        Item item = stack.getItem();
-        return item == Items.WHEAT_SEEDS || item == Items.CARROT || item == Items.POTATO
-                || item == Items.BEETROOT_SEEDS || item == Items.MELON_SEEDS || item == Items.PUMPKIN_SEEDS;
+        if (stack.getItem() instanceof BlockItem bi) {
+            var block = bi.getBlock();
+            return block instanceof net.minecraft.world.level.block.CropBlock
+                    || block instanceof net.minecraft.world.level.block.StemBlock;
+        }
+        return false;
     }
 }

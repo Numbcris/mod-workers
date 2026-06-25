@@ -63,7 +63,7 @@ public class CityHeartScreen extends AbstractContainerScreen<CityHeartMenu> {
         tabZones = Button.builder(Component.translatable("gui.modworkers.tab.zones"), b -> {
             CityHeartBlockEntity heart = this.menu.getBlockEntity();
             this.minecraft.setScreen(new PanoramicViewScreen(
-                    heart.getBlockPos(), heart.getChunkRadius(), heart.getHeartLevel()));
+                    heart.getBlockPos(), heart.getChunkRadius(), heart.getHeartLevel(), heart.getForcedChunks()));
         }).bounds(x + 118, y - 22, 58, 20).build();
         tabZones.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.tab.zones.tooltip")));
 

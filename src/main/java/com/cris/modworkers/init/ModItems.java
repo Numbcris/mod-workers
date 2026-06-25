@@ -21,6 +21,9 @@ public class ModItems {
     public static final DeferredItem<BlockItem> MINING_BANNER = ITEMS.registerSimpleBlockItem(
             "mining_banner", ModBlocks.MINING_BANNER);
 
+    public static final DeferredItem<BlockItem> CORRAL_GATE = ITEMS.registerSimpleBlockItem(
+            "corral_gate", ModBlocks.CORRAL_GATE);
+
     public static final DeferredItem<Item> WORKER_TOOL = ITEMS.register("worker_tool",
             () -> new WorkerToolItem(new Item.Properties().stacksTo(1)));
 

@@ -16,8 +16,11 @@ import com.cris.modworkers.network.EditAreaPayload;
 import com.cris.modworkers.network.HireWorkerPayload;
 import com.cris.modworkers.network.RequestWorkerAreasPayload;
 import com.cris.modworkers.network.SetAreaColorPayload;
+import com.cris.modworkers.network.SetAnimalPayload;
 import com.cris.modworkers.network.SetCropPayload;
 import com.cris.modworkers.network.SummonMinerPayload;
+import com.cris.modworkers.network.ToggleChunkLoadPayload;
+import com.cris.modworkers.network.VeinMineKeyPayload;
 import com.cris.modworkers.network.SyncEventsPayload;
 import com.cris.modworkers.network.SyncMinersPayload;
 import com.cris.modworkers.network.SyncWorkerAreasPayload;
@@ -27,6 +30,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
+import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -35,6 +41,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public class ModWorkers {
     public static final String MODID = "modworkers";
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    public static final TicketController CHUNK_TICKET = new TicketController(
+            ResourceLocation.fromNamespaceAndPath(MODID, "city_heart"));
 
     public ModWorkers(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("Mod Workers initializing...");
@@ -50,6 +59,11 @@ public class ModWorkers {
         // Mod bus events
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerPayloads);
+        modEventBus.addListener(this::registerTicketControllers);
+    }
+
+    private void registerTicketControllers(RegisterTicketControllersEvent event) {
+        event.register(CHUNK_TICKET);
     }
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
@@ -117,6 +131,21 @@ public class ModWorkers {
                 SyncEventsPayload.TYPE,
                 SyncEventsPayload.STREAM_CODEC,
                 SyncEventsPayload::handleClient
+        );
+        registrar.playToServer(
+                VeinMineKeyPayload.TYPE,
+                VeinMineKeyPayload.STREAM_CODEC,
+                VeinMineKeyPayload::handle
+        );
+        registrar.playToServer(
+                SetAnimalPayload.TYPE,
+                SetAnimalPayload.STREAM_CODEC,
+                SetAnimalPayload::handle
+        );
+        registrar.playToServer(
+                ToggleChunkLoadPayload.TYPE,
+                ToggleChunkLoadPayload.STREAM_CODEC,
+                ToggleChunkLoadPayload::handle
         );
     }
 }

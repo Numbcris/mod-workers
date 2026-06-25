@@ -3,6 +3,7 @@
   "block.modworkers.city_heart": "Corazón de la Ciudad",
   "block.modworkers.fishing_banner": "Banderín de Pesca",
   "block.modworkers.mining_banner": "Banderín de Minería",
+  "block.modworkers.corral_gate": "Puerta de Corral",
   "item.modworkers.worker_tool": "Herramienta de Trabajo",
   "entity.modworkers.worker": "Trabajador",
 
@@ -136,6 +137,29 @@
   "problem.modworkers.no_banner": "¡sin banderín asignado!",
   "problem.modworkers.no_work": "nada que hacer",
 
+  "gui.modworkers.job.breeder": "Criador",
+  "gui.modworkers.job.breeder.tooltip": "Cría y gestiona animales",
+  "gui.modworkers.tab.animal": "Animal",
+  "gui.modworkers.select_animal": "Seleccionar Animal:",
+
+  "gui.modworkers.slot.axe": "Colocar un Hacha",
+  "gui.modworkers.slot.hoe": "Colocar una Azada",
+  "gui.modworkers.slot.fishing_rod": "Colocar Caña de Pescar",
+  "gui.modworkers.slot.pickaxe": "Colocar un Pico",
+  "gui.modworkers.slot.sword": "Colocar una Espada",
+  "gui.modworkers.slot.seeds": "Colocar Semillas/Cultivos",
+  "gui.modworkers.slot.shovel_or_blocks": "Pala o Bloques de Relleno",
+  "gui.modworkers.slot.animal_food": "Colocar Comida del Animal",
+  "gui.modworkers.slot.saplings": "Colocar Saplings",
+  "gui.modworkers.slot.not_needed": "No necesita herramienta",
+  "gui.modworkers.slot.place_item": "Colocar %s",
+
+  "gui.modworkers.zone.brush_smaller": "Pincel Más Pequeño",
+  "gui.modworkers.zone.brush_larger": "Pincel Más Grande",
+  "gui.modworkers.zone.chunk_load": "Modo Carga de Chunks",
+  "gui.modworkers.zone.chunk_loaded": "⛓ Chunk Cargado",
+
   "key.categories.modworkers": "Mod Workers",
-  "key.modworkers.rotate_banner": "Rotar Banderín"
+  "key.modworkers.rotate_banner": "Rotar Banderín",
+  "key.modworkers.vein_mine": "Minar en Veta"
 }

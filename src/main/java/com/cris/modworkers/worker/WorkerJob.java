@@ -6,7 +6,8 @@ public enum WorkerJob {
     FORESTER("forester"),
     FARMER("farmer"),
     MINER("miner"),
-    FISHER("fisher");
+    FISHER("fisher"),
+    BREEDER("breeder");
 
     private final String id;
 
@@ -19,7 +20,7 @@ public enum WorkerJob {
     }
 
     public boolean usesArea() {
-        return this == LOGGER || this == FORESTER || this == MINER || this == FARMER;
+        return this == LOGGER || this == FORESTER || this == MINER || this == FARMER || this == BREEDER;
     }
 
     public static WorkerJob fromOrdinal(int ordinal) {

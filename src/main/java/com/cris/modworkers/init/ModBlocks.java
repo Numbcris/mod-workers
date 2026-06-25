@@ -3,6 +3,7 @@ package com.cris.modworkers.init;
 import com.cris.modworkers.ModWorkers;
 import com.cris.modworkers.block.CityHeartBlock;
 import com.cris.modworkers.block.FishingBannerBlock;
+import com.cris.modworkers.block.CorralGateBlock;
 import com.cris.modworkers.block.MiningBannerBlock;
 
 import net.minecraft.world.level.block.Block;
@@ -33,6 +34,14 @@ public class ModBlocks {
             () -> new MiningBannerBlock(BlockBehaviour.Properties.of()
                     .strength(1.0f)
                     .sound(SoundType.STONE)
+                    .noOcclusion()
+                    .isSuffocating((s, l, p) -> false)
+                    .isValidSpawn((s, l, p, e) -> false)));
+
+    public static final DeferredBlock<Block> CORRAL_GATE = BLOCKS.register("corral_gate",
+            () -> new CorralGateBlock(BlockBehaviour.Properties.of()
+                    .strength(1.0f)
+                    .sound(SoundType.WOOD)
                     .noOcclusion()
                     .isSuffocating((s, l, p) -> false)
                     .isValidSpawn((s, l, p, e) -> false)));

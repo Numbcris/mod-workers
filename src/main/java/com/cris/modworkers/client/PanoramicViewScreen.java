@@ -10,10 +10,13 @@ import com.cris.modworkers.worker.WorkerJob;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
@@ -36,6 +39,8 @@ public class PanoramicViewScreen extends Screen {
     private WorkerJob selectedJob = WorkerJob.LOGGER;
     @Nullable private WorkerInfo selectedWorker = null;
     private boolean eraseMode = false;
+    private boolean chunkPaintMode = false;
+    private final Set<Long> forcedChunks;
     private int brushSize = 3;
 
     // Painting
@@ -77,21 +82,33 @@ public class PanoramicViewScreen extends Screen {
     private static final int COLOR_UNLOADED = 0xFF2A2A2A;
 
     private static final WorkerJob[] AREA_JOBS = {
-            WorkerJob.LOGGER, WorkerJob.FORESTER, WorkerJob.MINER, WorkerJob.FARMER
+            WorkerJob.LOGGER, WorkerJob.FORESTER, WorkerJob.MINER, WorkerJob.FARMER, WorkerJob.BREEDER
+    };
+    private static final ItemStack[] JOB_ICONS = {
+            new ItemStack(Items.IRON_AXE),
+            new ItemStack(Items.OAK_SAPLING),
+            new ItemStack(Items.IRON_PICKAXE),
+            new ItemStack(Items.IRON_HOE),
+            new ItemStack(Items.COW_SPAWN_EGG)
     };
     private static final String[] JOB_KEYS = {
             "gui.modworkers.job.logger",
             "gui.modworkers.job.forester",
             "gui.modworkers.job.miner",
-            "gui.modworkers.job.farmer"
+            "gui.modworkers.job.farmer",
+            "gui.modworkers.job.breeder"
     };
 
     private int workerBtnH = 16;
+    private Button[] jobButtons;
+    private Button eraseBtn;
+    private Button chunkLoadBtn;
 
-    public PanoramicViewScreen(BlockPos heartPos, int chunkRadius, int heartLevel) {
+    public PanoramicViewScreen(BlockPos heartPos, int chunkRadius, int heartLevel, Set<Long> forcedChunks) {
         super(Component.translatable("gui.modworkers.panoramic_title"));
         this.heartPos = heartPos;
         this.heartLevel = heartLevel;
+        this.forcedChunks = new HashSet<>(forcedChunks);
         int half = chunkRadius / 2;
         int heartChunkX = heartPos.getX() >> 4;
         int heartChunkZ = heartPos.getZ() >> 4;
@@ -120,46 +137,57 @@ public class PanoramicViewScreen extends Screen {
         zoom = Math.max(3.0, (double) gridScreenW / 64);
         minZoom = zoom / (1.25 * 1.25 * 1.25); // 3 scroll-outs max
 
-        // Job selector buttons (top bar)
-        int btnW = 64;
+        // Job selector buttons (top bar) — icon buttons with tooltips
+        int btnS = 20;
         int gap = 4;
-        int totalBtnW = btnW * AREA_JOBS.length + gap * (AREA_JOBS.length - 1);
+        int totalBtnW = btnS * AREA_JOBS.length + gap * (AREA_JOBS.length - 1);
         int btnStartX = gridScreenX + (gridScreenW - totalBtnW) / 2;
 
+        jobButtons = new Button[AREA_JOBS.length];
         for (int i = 0; i < AREA_JOBS.length; i++) {
             final WorkerJob job = AREA_JOBS[i];
-            addRenderableWidget(Button.builder(
-                    Component.translatable(JOB_KEYS[i]),
-                    b -> {
-                        selectedJob = job;
-                        selectedWorker = null;
-                        filterWorkers();
-                    }
-            ).bounds(btnStartX + i * (btnW + gap), 8, btnW, 20).build());
+            jobButtons[i] = Button.builder(Component.empty(), b -> {
+                selectedJob = job;
+                selectedWorker = null;
+                filterWorkers();
+            }).bounds(btnStartX + i * (btnS + gap), 8, btnS, btnS).build();
+            jobButtons[i].setTooltip(Tooltip.create(Component.translatable(JOB_KEYS[i])));
+            addRenderableWidget(jobButtons[i]);
         }
 
-        // Brush size buttons on the sidebar bottom
+        // Sidebar bottom buttons
         int bottomY = this.height - 90;
 
-        addRenderableWidget(Button.builder(Component.literal("-"), b -> {
-            brushSize = Math.max(1, brushSize - 1);
-        }).bounds(sidebarX, bottomY, 20, 20).build());
+        // Brush size: - and +
+        Button minusBtn = Button.builder(Component.literal("-"), b -> brushSize = Math.max(1, brushSize - 1))
+                .bounds(sidebarX, bottomY, 20, 20).build();
+        minusBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.zone.brush_smaller")));
+        addRenderableWidget(minusBtn);
 
-        addRenderableWidget(Button.builder(Component.literal("+"), b -> {
-            brushSize = Math.min(16, brushSize + 1);
-        }).bounds(sidebarX + sidebarW - 20, bottomY, 20, 20).build());
+        Button plusBtn = Button.builder(Component.literal("+"), b -> brushSize = Math.min(16, brushSize + 1))
+                .bounds(sidebarX + sidebarW - 20, bottomY, 20, 20).build();
+        plusBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.zone.brush_larger")));
+        addRenderableWidget(plusBtn);
 
-        // Erase toggle
-        addRenderableWidget(Button.builder(
-                Component.translatable("gui.modworkers.zone.erase"),
-                b -> eraseMode = !eraseMode
-        ).bounds(sidebarX, bottomY + 24, sidebarW, 20).build());
+        // Erase toggle — icon button
+        eraseBtn = Button.builder(Component.empty(), b -> eraseMode = !eraseMode)
+                .bounds(sidebarX, bottomY + 24, 20, 20).build();
+        eraseBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.zone.erase")));
+        addRenderableWidget(eraseBtn);
 
-        // Close button
-        addRenderableWidget(Button.builder(
-                Component.translatable("gui.modworkers.close"),
-                b -> onClose()
-        ).bounds(sidebarX, bottomY + 48, sidebarW, 20).build());
+        // Chunk load paint mode toggle
+        chunkLoadBtn = Button.builder(Component.literal("⛓"), b -> {
+            chunkPaintMode = !chunkPaintMode;
+            if (chunkPaintMode) eraseMode = false;
+        }).bounds(sidebarX + sidebarW / 2 + 2, bottomY + 24, sidebarW / 2 - 2, 20).build();
+        chunkLoadBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.zone.chunk_load")));
+        addRenderableWidget(chunkLoadBtn);
+
+        // Close button — X icon
+        Button closeBtn = Button.builder(Component.literal("✕"), b -> onClose())
+                .bounds(sidebarX, bottomY + 48, sidebarW, 20).build();
+        closeBtn.setTooltip(Tooltip.create(Component.translatable("gui.modworkers.close")));
+        addRenderableWidget(closeBtn);
 
         cacheTerrainColors();
         PacketDistributor.sendToServer(new RequestWorkerAreasPayload(heartPos));
@@ -253,7 +281,25 @@ public class PanoramicViewScreen extends Screen {
             if (handleColorClick(mouseX, mouseY)) return true;
             if (handleWorkerListClick(mouseX, mouseY)) return true;
 
-            if (selectedWorker != null && isInGrid(mouseX, mouseY)) {
+            // Chunk paint mode: toggle chunk loading
+            if (chunkPaintMode && isInGrid(mouseX, mouseY)) {
+                int[] block = screenToBlock(mouseX, mouseY);
+                if (block != null) {
+                    int cx = block[0] >> 4;
+                    int cz = block[1] >> 4;
+                    long key = com.cris.modworkers.blockentity.CityHeartBlockEntity.encodeChunk(cx, cz);
+                    if (forcedChunks.contains(key)) {
+                        forcedChunks.remove(key);
+                    } else {
+                        forcedChunks.add(key);
+                    }
+                    PacketDistributor.sendToServer(
+                            new com.cris.modworkers.network.ToggleChunkLoadPayload(heartPos, cx, cz));
+                    return true;
+                }
+            }
+
+            if (selectedWorker != null && !chunkPaintMode && isInGrid(mouseX, mouseY)) {
                 painting = true;
                 paintDelta.clear();
                 paintBrush(mouseX, mouseY);
@@ -432,6 +478,28 @@ public class PanoramicViewScreen extends Screen {
         // Widgets (buttons)
         super.render(graphics, mouseX, mouseY, partialTick);
 
+        // Render item icons on job buttons
+        for (int i = 0; i < jobButtons.length; i++) {
+            Button btn = jobButtons[i];
+            graphics.renderItem(JOB_ICONS[i], btn.getX() + 2, btn.getY() + 2);
+            if (AREA_JOBS[i] == selectedJob) {
+                drawBorder(graphics, btn.getX() - 1, btn.getY() - 1, btn.getWidth() + 2, btn.getHeight() + 2, 0xFFFFFFFF);
+            }
+        }
+
+        // Erase button icon + visual state
+        graphics.renderItem(new ItemStack(Items.BARRIER), eraseBtn.getX() + 2, eraseBtn.getY() + 2);
+        if (eraseMode) {
+            drawBorder(graphics, eraseBtn.getX() - 1, eraseBtn.getY() - 1,
+                    eraseBtn.getWidth() + 2, eraseBtn.getHeight() + 2, 0xFFFF4444);
+        }
+
+        // Chunk load mode visual state
+        if (chunkPaintMode) {
+            drawBorder(graphics, chunkLoadBtn.getX() - 1, chunkLoadBtn.getY() - 1,
+                    chunkLoadBtn.getWidth() + 2, chunkLoadBtn.getHeight() + 2, 0xFF44FF44);
+        }
+
         // Tooltips
         renderCellTooltip(graphics, mouseX, mouseY);
         renderColorDotTooltip(graphics, mouseX, mouseY);
@@ -500,6 +568,49 @@ public class PanoramicViewScreen extends Screen {
                 if (bx == heartX && bz == heartZ) {
                     drawBorder(graphics, sx, sy, sx2 - sx, sy2 - sy, COLOR_HEART);
                 }
+            }
+        }
+
+        // Forced chunk overlays (hatched pattern) — only visible in chunk paint mode
+        if (chunkPaintMode && !forcedChunks.isEmpty()) {
+            for (long key : forcedChunks) {
+                int cx = com.cris.modworkers.blockentity.CityHeartBlockEntity.decodeChunkX(key);
+                int cz = com.cris.modworkers.blockentity.CityHeartBlockEntity.decodeChunkZ(key);
+                int sx1 = (int) blockToScreenX(cx * 16);
+                int sy1 = (int) blockToScreenY(cz * 16);
+                int sx2 = (int) blockToScreenX(cx * 16 + 16);
+                int sy2 = (int) blockToScreenY(cz * 16 + 16);
+
+                // Clip to grid
+                int clippedX1 = Math.max(sx1, gridScreenX);
+                int clippedY1 = Math.max(sy1, gridScreenY);
+                int clippedX2 = Math.min(sx2, gridScreenX + gridScreenW);
+                int clippedY2 = Math.min(sy2, gridScreenY + gridScreenH);
+                if (clippedX1 >= clippedX2 || clippedY1 >= clippedY2) continue;
+
+                // Semi-transparent green overlay
+                graphics.fill(clippedX1, clippedY1, clippedX2, clippedY2, 0x3000FF00);
+
+                // Diagonal lines (hatched pattern)
+                int step = Math.max(4, (int)(zoom * 4));
+                for (int d = 0; d < (clippedX2 - clippedX1) + (clippedY2 - clippedY1); d += step) {
+                    int lineX1 = clippedX1 + d;
+                    int lineY1 = clippedY1;
+                    int lineX2 = clippedX1;
+                    int lineY2 = clippedY1 + d;
+
+                    lineX1 = Math.min(lineX1, clippedX2);
+                    lineY2 = Math.min(lineY2, clippedY2);
+                    if (lineX1 > clippedX2) { lineY1 += lineX1 - clippedX2; lineX1 = clippedX2; }
+                    if (lineY2 > clippedY2) { lineX2 += lineY2 - clippedY2; lineY2 = clippedY2; }
+
+                    if (lineX1 >= clippedX1 && lineX2 >= clippedX1 && lineY1 >= clippedY1 && lineY2 >= clippedY1) {
+                        graphics.fill(lineX1, lineY1, lineX1 + 1, lineY1 + 1, 0x6000FF00);
+                    }
+                }
+
+                // Green border around forced chunk
+                drawBorder(graphics, clippedX1, clippedY1, clippedX2 - clippedX1, clippedY2 - clippedY1, 0xA000FF00);
             }
         }
 
@@ -607,13 +718,6 @@ public class PanoramicViewScreen extends Screen {
         graphics.drawString(this.font, brushLabel,
                 sidebarX + (sidebarW - brushW) / 2, bottomY + 6, ModTheme.TEXT_DARK, false);
 
-        // Erase mode indicator
-        if (eraseMode) {
-            Component eraseText = Component.translatable("gui.modworkers.zone.erase_active");
-            int eraseW = this.font.width(eraseText);
-            graphics.drawString(this.font, eraseText,
-                    sidebarX + (sidebarW - eraseW) / 2, bottomY + 24 + 22, ModTheme.TEXT_RED, false);
-        }
     }
 
     private void renderCellTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -633,6 +737,15 @@ public class PanoramicViewScreen extends Screen {
             int sy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
             net.minecraft.world.level.block.state.BlockState state = level.getBlockState(new net.minecraft.core.BlockPos(bx, sy, bz));
             lines.add(state.getBlock().getName().copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+
+        // Chunk load status
+        int cx = bx >> 4;
+        int cz = bz >> 4;
+        long chunkKey = com.cris.modworkers.blockentity.CityHeartBlockEntity.encodeChunk(cx, cz);
+        if (forcedChunks.contains(chunkKey)) {
+            lines.add(Component.translatable("gui.modworkers.zone.chunk_loaded")
+                    .withStyle(net.minecraft.ChatFormatting.GREEN));
         }
 
         for (WorkerInfo w : allWorkers) {
