@@ -1,68 +1,99 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "wood": "minecraft:block/oak_planks",
-    "particle": "minecraft:block/oak_planks"
+    "chain": "minecraft:block/chain",
+    "post": "minecraft:block/stripped_oak_log",
+    "particle": "minecraft:block/stripped_oak_log"
   },
   "elements": [
     {
       "name": "left_post",
-      "from": [0, 0, 6],
-      "to": [2, 16, 10],
+      "from": [0, 0, 7],
+      "to": [2, 16, 9],
       "faces": {
-        "north": {"uv": [0, 0, 2, 16], "texture": "#wood"},
-        "south": {"uv": [0, 0, 2, 16], "texture": "#wood"},
-        "east":  {"uv": [0, 0, 4, 16], "texture": "#wood"},
-        "west":  {"uv": [0, 0, 4, 16], "texture": "#wood"},
-        "up":    {"uv": [0, 0, 2, 4],  "texture": "#wood"},
-        "down":  {"uv": [0, 0, 2, 4],  "texture": "#wood"}
+        "north": {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "south": {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "east":  {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "west":  {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "up":    {"uv": [0, 0, 2, 2],  "texture": "#post"},
+        "down":  {"uv": [0, 0, 2, 2],  "texture": "#post"}
       }
     },
     {
       "name": "right_post",
-      "from": [14, 0, 6],
-      "to": [16, 16, 10],
-      "faces": {
-        "north": {"uv": [0, 0, 2, 16], "texture": "#wood"},
-        "south": {"uv": [0, 0, 2, 16], "texture": "#wood"},
-        "east":  {"uv": [0, 0, 4, 16], "texture": "#wood"},
-        "west":  {"uv": [0, 0, 4, 16], "texture": "#wood"},
-        "up":    {"uv": [0, 0, 2, 4],  "texture": "#wood"},
-        "down":  {"uv": [0, 0, 2, 4],  "texture": "#wood"}
-      }
-    },
-    {
-      "name": "top_bar",
-      "from": [0, 14, 7],
+      "from": [14, 0, 7],
       "to": [16, 16, 9],
       "faces": {
-        "north": {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "south": {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "up":    {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "down":  {"uv": [0, 0, 16, 2], "texture": "#wood"}
+        "north": {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "south": {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "east":  {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "west":  {"uv": [0, 0, 2, 16], "texture": "#post"},
+        "up":    {"uv": [0, 0, 2, 2],  "texture": "#post"},
+        "down":  {"uv": [0, 0, 2, 2],  "texture": "#post"}
       }
     },
+
     {
-      "name": "bottom_bar",
-      "from": [0, 0, 7],
-      "to": [16, 2, 9],
-      "faces": {
-        "north": {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "south": {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "up":    {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "down":  {"uv": [0, 0, 16, 2], "texture": "#wood"}
-      }
+      "name": "chain_top_left",
+      "from": [2, 13, 7.5], "to": [5, 14, 8.5],
+      "faces": { "north": {"uv": [0,6,3,7], "texture": "#chain"}, "south": {"uv": [0,6,3,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
     },
     {
-      "name": "middle_bar",
-      "from": [0, 7, 7],
-      "to": [16, 9, 9],
-      "faces": {
-        "north": {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "south": {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "up":    {"uv": [0, 0, 16, 2], "texture": "#wood"},
-        "down":  {"uv": [0, 0, 16, 2], "texture": "#wood"}
-      }
+      "name": "chain_top_mid1",
+      "from": [5, 12, 7.5], "to": [8, 13, 8.5],
+      "faces": { "north": {"uv": [3,7,6,8], "texture": "#chain"}, "south": {"uv": [3,7,6,8], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_top_mid2",
+      "from": [8, 12, 7.5], "to": [11, 13, 8.5],
+      "faces": { "north": {"uv": [6,7,9,8], "texture": "#chain"}, "south": {"uv": [6,7,9,8], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_top_right",
+      "from": [11, 13, 7.5], "to": [14, 14, 8.5],
+      "faces": { "north": {"uv": [9,6,12,7], "texture": "#chain"}, "south": {"uv": [9,6,12,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+
+    {
+      "name": "chain_mid_left",
+      "from": [2, 9, 7.5], "to": [5, 10, 8.5],
+      "faces": { "north": {"uv": [0,6,3,7], "texture": "#chain"}, "south": {"uv": [0,6,3,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_mid_mid1",
+      "from": [5, 8, 7.5], "to": [8, 9, 8.5],
+      "faces": { "north": {"uv": [3,7,6,8], "texture": "#chain"}, "south": {"uv": [3,7,6,8], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_mid_mid2",
+      "from": [8, 8, 7.5], "to": [11, 9, 8.5],
+      "faces": { "north": {"uv": [6,7,9,8], "texture": "#chain"}, "south": {"uv": [6,7,9,8], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_mid_right",
+      "from": [11, 9, 7.5], "to": [14, 10, 8.5],
+      "faces": { "north": {"uv": [9,6,12,7], "texture": "#chain"}, "south": {"uv": [9,6,12,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+
+    {
+      "name": "chain_bot_left",
+      "from": [2, 5, 7.5], "to": [5, 6, 8.5],
+      "faces": { "north": {"uv": [0,6,3,7], "texture": "#chain"}, "south": {"uv": [0,6,3,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_bot_mid1",
+      "from": [5, 4, 7.5], "to": [8, 5, 8.5],
+      "faces": { "north": {"uv": [3,7,6,8], "texture": "#chain"}, "south": {"uv": [3,7,6,8], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_bot_mid2",
+      "from": [8, 4, 7.5], "to": [11, 5, 8.5],
+      "faces": { "north": {"uv": [6,7,9,8], "texture": "#chain"}, "south": {"uv": [6,7,9,8], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
+    },
+    {
+      "name": "chain_bot_right",
+      "from": [11, 5, 7.5], "to": [14, 6, 8.5],
+      "faces": { "north": {"uv": [9,6,12,7], "texture": "#chain"}, "south": {"uv": [9,6,12,7], "texture": "#chain"}, "up": {"uv": [0,0,3,1], "texture": "#chain"}, "down": {"uv": [0,0,3,1], "texture": "#chain"} }
     }
   ]
 }
