@@ -354,8 +354,31 @@ public class BreedGoal extends Goal {
             if (!worker.getNavigation().isInProgress()) {
                 boolean success = worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 1.0);
                 if (!success) {
-                    LOGGER.info("[Breeder] Navigation to storage FAILED at {}, dist={}, workerPos=({},{},{})",
-                            storagePos, Math.sqrt(dist),
+                    // Debug: try pathing to nearby positions to isolate the blocker
+                    boolean canPathNearby = worker.getNavigation().moveTo(
+                            worker.getX() + 5, worker.getY(), worker.getZ() + 5, 1.0);
+                    if (canPathNearby) worker.getNavigation().stop();
+
+                    // Scan for corral gates near the path
+                    var gatePositions = new java.util.ArrayList<BlockPos>();
+                    BlockPos workerBP = worker.blockPosition();
+                    BlockPos storageBP = storagePos;
+                    int minX = Math.min(workerBP.getX(), storageBP.getX()) - 2;
+                    int maxX = Math.max(workerBP.getX(), storageBP.getX()) + 2;
+                    int minZ = Math.min(workerBP.getZ(), storageBP.getZ()) - 2;
+                    int maxZ = Math.max(workerBP.getZ(), storageBP.getZ()) + 2;
+                    for (int gx = minX; gx <= maxX; gx++) {
+                        for (int gz = minZ; gz <= maxZ; gz++) {
+                            for (int gy = workerBP.getY() - 3; gy <= storageBP.getY() + 3; gy++) {
+                                BlockPos bp = new BlockPos(gx, gy, gz);
+                                if (level.getBlockState(bp).getBlock() instanceof com.cris.modworkers.block.CorralGateBlock) {
+                                    gatePositions.add(bp);
+                                }
+                            }
+                        }
+                    }
+                    LOGGER.info("[Breeder] Nav FAILED. dist={}, canPathNearby={}, gatesFound={}, workerPos=({},{},{})",
+                            String.format("%.1f", Math.sqrt(dist)), canPathNearby, gatePositions,
                             String.format("%.1f", worker.getX()),
                             String.format("%.1f", worker.getY()),
                             String.format("%.1f", worker.getZ()));

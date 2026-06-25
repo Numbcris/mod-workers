@@ -82,23 +82,24 @@ public class WorkerEntity extends PathfinderMob {
     public WorkerEntity(EntityType<? extends WorkerEntity> type, Level level) {
         super(type, level);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, -1.0f);
-        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.FENCE, 0.0f);
+    }
+
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new WorkerPathNavigation(this, level);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 32.0)
+                .add(Attributes.FOLLOW_RANGE, 64.0)
                 .add(Attributes.ATTACK_DAMAGE, 3.0)
                 .add(Attributes.ARMOR, 0.0);
     }
 
     @Override
     protected void registerGoals() {
-        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation groundNav) {
-            groundNav.setCanWalkOverFences(true);
-        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FishGoal(this));
         this.goalSelector.addGoal(2, new LogGoal(this));
@@ -405,6 +406,7 @@ public class WorkerEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         stopRiding();
         getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.25);
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(64.0);
         setWorkerJob(WorkerJob.fromOrdinal(tag.getInt("WorkerJob")));
         if (tag.contains("WorkerInventory")) {
             CompoundTag invTag = tag.getCompound("WorkerInventory");

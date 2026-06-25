@@ -111,23 +111,15 @@ public class CorralGateBlock extends FenceGateBlock {
 
     @Override
     public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable net.minecraft.world.entity.Mob mob) {
-        if (mob instanceof com.cris.modworkers.entity.WorkerEntity) {
-            return PathType.OPEN;
-        }
-        if (mob != null) {
-            return PathType.BLOCKED;
-        }
-        return null;
+        if (mob == null) return PathType.OPEN;
+        if (mob instanceof com.cris.modworkers.entity.WorkerEntity) return PathType.OPEN;
+        return PathType.BLOCKED;
     }
 
     @Override
     public @Nullable PathType getAdjacentBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable net.minecraft.world.entity.Mob mob, PathType originalType) {
-        if (mob instanceof com.cris.modworkers.entity.WorkerEntity) {
-            return originalType;
-        }
-        if (mob != null) {
-            return PathType.BLOCKED;
-        }
-        return null;
+        if (mob == null) return PathType.OPEN;
+        if (mob instanceof com.cris.modworkers.entity.WorkerEntity) return originalType;
+        return PathType.BLOCKED;
     }
 }
