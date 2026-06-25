@@ -138,6 +138,13 @@
   "problem.modworkers.no_crop_selected": "no crop selected!",
   "problem.modworkers.no_banner": "no banner assigned!",
   "problem.modworkers.no_work": "nothing to do",
+  "problem.modworkers.no_sword": "no sword equipped!",
+  "problem.modworkers.no_bow": "no bow equipped!",
+  "problem.modworkers.no_potion": "no potions!",
+  "problem.modworkers.no_guard_target": "no villager assigned!",
+  "problem.modworkers.no_area": "no patrol area!",
+  "problem.modworkers.patrolling": "patrolling",
+  "problem.modworkers.guarding": "guarding",
 
   "gui.modworkers.job.breeder": "Breeder",
   "gui.modworkers.job.breeder.tooltip": "Breeds and manages animals",

@@ -64,6 +64,22 @@ public class NotebookItem extends Item {
         WorkerJob job = worker.getWorkerJob();
         if (job == WorkerJob.NONE) return "no_job";
 
+        // Guard-specific status
+        if (job.isGuard()) {
+            var inv = worker.getInventory();
+            ItemStack tool = inv.getStackInSlot(WorkerEntity.TOOL_SLOT);
+            if (tool.isEmpty()) {
+                return job == WorkerJob.WARRIOR ? "no_sword" :
+                       job == WorkerJob.ARCHER ? "no_bow" : "no_potion";
+            }
+            if (worker.getGuardMode() == 1) {
+                if (worker.getGuardTarget() == null) return "no_guard_target";
+                return "guarding";
+            }
+            if (!worker.hasWorkArea()) return "no_area";
+            return "patrolling";
+        }
+
         // Check tool
         if (job == WorkerJob.LOGGER || job == WorkerJob.MINER || job == WorkerJob.FARMER || job == WorkerJob.FISHER) {
             var inv = worker.getInventory();
@@ -79,7 +95,7 @@ public class NotebookItem extends Item {
         }
 
         // Check storage
-        if (job != WorkerJob.NONE && worker.getOutputStoragePos() == null && job != WorkerJob.FORESTER) {
+        if (worker.getOutputStoragePos() == null && job != WorkerJob.FORESTER) {
             return "no_storage";
         }
 

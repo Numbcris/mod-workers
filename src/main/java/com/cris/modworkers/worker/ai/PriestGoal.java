@@ -24,6 +24,7 @@ public class PriestGoal extends Goal {
     private int scanCooldown;
     private int healCooldown;
     private int patrolCooldown;
+    private int restockCooldown;
     @Nullable private LivingEntity healTarget;
 
     public PriestGoal(WorkerEntity worker) {
@@ -33,7 +34,7 @@ public class PriestGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return worker.getWorkerJob() == WorkerJob.PRIEST && hasPotions();
+        return worker.getWorkerJob() == WorkerJob.PRIEST;
     }
 
     @Override
@@ -48,6 +49,7 @@ public class PriestGoal extends Goal {
         scanCooldown--;
         healCooldown--;
         patrolCooldown--;
+        restockCooldown--;
 
         if (healTarget != null && (!healTarget.isAlive() || healTarget.isRemoved()
                 || healTarget.getHealth() >= healTarget.getMaxHealth())) {
@@ -67,8 +69,10 @@ public class PriestGoal extends Goal {
             healTarget = findInjuredAlly(level);
         }
 
-        if (healTarget != null) {
+        if (healTarget != null && hasPotions()) {
             moveAndHeal(level);
+        } else if (!hasPotions() && worker.getInputStoragePos() != null && restockCooldown <= 0) {
+            handleRestock(level);
         } else if (patrolCooldown <= 0) {
             patrolCooldown = 100;
             patrolArea();
@@ -151,8 +155,8 @@ public class PriestGoal extends Goal {
 
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, searchBox,
                 e -> e.isAlive() && !e.isRemoved() && e != worker
-                        && (e instanceof WorkerEntity || e instanceof AbstractVillager)
-                        && e.getHealth() < e.getMaxHealth())) {
+                        && e.getHealth() < e.getMaxHealth()
+                        && isAlly(e))) {
             float ratio = entity.getHealth() / entity.getMaxHealth();
             if (ratio < lowestRatio) {
                 lowestRatio = ratio;
@@ -160,6 +164,17 @@ public class PriestGoal extends Goal {
             }
         }
         return mostHurt;
+    }
+
+    private boolean isAlly(net.minecraft.world.entity.LivingEntity entity) {
+        if (entity instanceof WorkerEntity other) {
+            var myHome = worker.getHomeHeartPos();
+            var theirHome = other.getHomeHeartPos();
+            return myHome != null && myHome.equals(theirHome);
+        }
+        if (entity instanceof net.minecraft.world.entity.player.Player) return true;
+        if (entity instanceof AbstractVillager) return true;
+        return false;
     }
 
     @Nullable
@@ -184,6 +199,52 @@ public class PriestGoal extends Goal {
             int rz = home.getZ() + worker.getRandom().nextIntBetweenInclusive(-8, 8);
             worker.getNavigation().moveTo(rx + 0.5, worker.getY(), rz + 0.5, 0.8);
         }
+    }
+
+    private void handleRestock(ServerLevel level) {
+        net.minecraft.core.BlockPos storagePos = worker.getInputStoragePos();
+        if (storagePos == null) return;
+
+        double dist = worker.distanceToSqr(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5);
+        if (dist > 4.0) {
+            if (!worker.getNavigation().isInProgress()) {
+                boolean success = worker.getNavigation().moveTo(storagePos.getX() + 0.5, storagePos.getY(), storagePos.getZ() + 0.5, 1.0);
+                if (!success) {
+                    restockCooldown = 100;
+                }
+            }
+            return;
+        }
+        worker.getNavigation().stop();
+        net.neoforged.neoforge.items.IItemHandler handler = level.getCapability(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, storagePos, null);
+        if (handler == null) {
+            restockCooldown = 200;
+            return;
+        }
+        var inv = worker.getInventory();
+        boolean full = false;
+        for (int slot = 0; slot < handler.getSlots() && !full; slot++) {
+            ItemStack inSlot = handler.getStackInSlot(slot);
+            if (inSlot.isEmpty() || !isHealingPotion(inSlot)) continue;
+            ItemStack extracted = handler.extractItem(slot, 1, false);
+            if (extracted.isEmpty()) continue;
+            boolean placed = false;
+            for (int wi = 0; wi < WorkerEntity.ARMOR_HELMET; wi++) {
+                if (inv.getStackInSlot(wi).isEmpty()) {
+                    inv.setStackInSlot(wi, extracted);
+                    placed = true;
+                    break;
+                }
+            }
+            if (!placed) {
+                handler.insertItem(slot, extracted, false);
+                full = true;
+            } else {
+                slot--;
+            }
+        }
+        restockCooldown = 60;
     }
 
     private boolean hasPotions() {

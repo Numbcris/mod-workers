@@ -138,6 +138,13 @@
   "problem.modworkers.no_crop_selected": "¡sin cultivo seleccionado!",
   "problem.modworkers.no_banner": "¡sin banderín asignado!",
   "problem.modworkers.no_work": "nada que hacer",
+  "problem.modworkers.no_sword": "¡sin espada equipada!",
+  "problem.modworkers.no_bow": "¡sin arco equipado!",
+  "problem.modworkers.no_potion": "¡sin pociones!",
+  "problem.modworkers.no_guard_target": "¡sin aldeano asignado!",
+  "problem.modworkers.no_area": "¡sin área de patrulla!",
+  "problem.modworkers.patrolling": "patrullando",
+  "problem.modworkers.guarding": "escoltando",
 
   "gui.modworkers.job.breeder": "Criador",
   "gui.modworkers.job.breeder.tooltip": "Cría y gestiona animales",

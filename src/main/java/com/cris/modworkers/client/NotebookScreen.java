@@ -145,7 +145,8 @@ public class NotebookScreen extends Screen {
             SyncEventsPayload.WorkerStatus w = workers.get(scrollOffset + i);
             int lineY = startY + 4 + i * LINE_HEIGHT;
 
-            boolean hasProblem = !w.problem().isEmpty() && !w.problem().equals("no_work");
+            boolean hasProblem = !w.problem().isEmpty() && !w.problem().equals("no_work")
+                    && !w.problem().equals("patrolling") && !w.problem().equals("guarding");
 
             // Exclamation if problem
             if (hasProblem) {
