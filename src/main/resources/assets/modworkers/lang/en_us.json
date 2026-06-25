@@ -113,6 +113,8 @@
   "message.modworkers.needs_water": "Fishing Banner needs adjacent water!",
   "message.modworkers.one_heart_only": "Only one City Heart is allowed per world!",
 
+  "item.modworkers.entity_capsule": "Entity Capsule",
+  "tooltip.modworkers.capsule_empty": "Right-click an entity to capture it",
   "item.modworkers.notebook": "Worker Notebook",
   "gui.modworkers.notebook_title": "Worker Notebook",
   "gui.modworkers.notebook_empty": "No events recorded yet.",

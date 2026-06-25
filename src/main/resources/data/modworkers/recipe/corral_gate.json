@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SRS",
+    "SCS",
+    "SGS"
+  ],
+  "key": {
+    "S": { "item": "minecraft:stick" },
+    "C": { "item": "minecraft:chain" },
+    "R": { "item": "minecraft:red_dye" },
+    "G": { "item": "minecraft:green_dye" }
+  },
+  "result": {
+    "id": "modworkers:corral_gate",
+    "count": 1
+  }
+}

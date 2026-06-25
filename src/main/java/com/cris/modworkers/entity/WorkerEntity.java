@@ -579,7 +579,6 @@ public class WorkerEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        // Dismount before saving so position is saved correctly
         if (isPassenger()) {
             stopRiding();
             if (workTargetPos != null) {

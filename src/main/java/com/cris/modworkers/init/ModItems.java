@@ -1,6 +1,7 @@
 package com.cris.modworkers.init;
 
 import com.cris.modworkers.ModWorkers;
+import com.cris.modworkers.item.EntityCapsuleItem;
 import com.cris.modworkers.item.NotebookItem;
 import com.cris.modworkers.item.WorkerToolItem;
 
@@ -29,4 +30,7 @@ public class ModItems {
 
     public static final DeferredItem<Item> NOTEBOOK = ITEMS.register("notebook",
             () -> new NotebookItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<Item> ENTITY_CAPSULE = ITEMS.register("entity_capsule",
+            () -> new EntityCapsuleItem(new Item.Properties().stacksTo(16)));
 }

@@ -25,6 +25,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.MINING_BANNER.get());
                         output.accept(ModItems.CORRAL_GATE.get());
                         output.accept(ModItems.NOTEBOOK.get());
+                        output.accept(ModItems.ENTITY_CAPSULE.get());
                     })
                     .build());
 }
